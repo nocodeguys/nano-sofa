@@ -76,39 +76,31 @@ def test_user_notes_do_not_drop_texture_spec(server, base_image):
 def test_boucle_prompt_disambiguates_real_loops_from_teddy_and_foam(
     server, base_image
 ):
+    # Wording adopted 2026-12-08 from the production /admin edit (2026-11-05).
     req = _request(server, base_image, mat="boucle")
     prompt = _build_prompt_text(req)
 
-    assert "irregular open and closed yarn loops" in prompt
-    assert "tiny darker cavities between the loops" in prompt
-    assert "teddy or sherpa fleece" in prompt
-    assert "uniform pebbled foam" in prompt
+    assert "fine, tightly curled yarn loops and small irregular knots" in prompt
+    assert "delicate contact shadows in the narrow crevices" in prompt
+    assert "without stretching or enlarging the loops" in prompt
+    assert "shaggy fleece" in prompt
+    assert "sponge-like pores" in prompt
+    assert "oversized loops" in prompt
 
 
 def test_cremona_prompt_preserves_the_irregular_reference_character(server, base_image):
+    # Wording adopted 2026-12-08 from the production /admin edit (2026-11-05).
     req = _request(server, base_image, mat="cremona")
     prompt = _build_prompt_text(req)
 
-    assert "only a few millimetres across" in prompt
-    assert "many dozens span a cushion" in prompt
-    assert "subtle anisotropic response" in prompt
-    assert "calm, continuous and finely tactile" in prompt
-    assert "local, soft-edged and low-contrast" in prompt
-    assert "never form broad panel-scale clouds" in prompt
-    assert "leopard, dalmatian or polka-dot spots" in prompt
-    assert "broad panel-scale cloudy blotches" in prompt
-    assert "crushed velvet marbling" in prompt
-    assert "crisp high-frequency separation" in prompt
-    assert "dark micro-occlusion and tiny contact shadows" in prompt
-    assert "delicate fuzzy halo" in prompt
-    assert "sparse, narrow satin micro-highlights" in prompt
-    assert "generic flat linen weave" in prompt
-    assert "foam or sponge texture" in prompt
-    assert "regular grid or checkerboard" in prompt
-    assert "repeating rectangular cells" in prompt
-    assert "open loop bouclé" in prompt
-    assert "flat printed grid" in prompt
-    assert "physical-sample photographs are the absolute authority" in prompt
+    assert "fine irregular woven upholstery with subtle raised yarn texture" in prompt
+    assert "rather than forming a regular grid or straight continuous lines" in prompt
+    assert "without becoming large loops, coarse knots or fuzzy fiber clusters" in prompt
+    assert "preserve the authentic small scale of the texture" in prompt
+    assert "regular linen-like crosshatch" in prompt
+    assert "large boucle loops" in prompt
+    assert "sponge-like raised bumps" in prompt
+    assert "stretched or oversized weave on furniture curves" in prompt
 
 
 def test_catalog_ids_match_schema_enum(server):
