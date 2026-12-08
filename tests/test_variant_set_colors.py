@@ -47,11 +47,11 @@ def test_custom_hex_renders_as_a_custom_colour_with_its_patch(server, base_image
     assert r.status_code == 200, r.text
     body = r.json()
     assert [v["color"] for v in body["variants"]] == ["#A1B2C3", "#4D5E6F"]
-    anchor, v1, v2 = captured
+    anchor, *variants = captured            # variants render in parallel: any order
     assert anchor.color_id == "taupe"
-    assert (v1.color_id, v1.upholstery_hex) == ("custom", "#A1B2C3")
-    assert (v2.color_id, v2.upholstery_hex) == ("custom", "#4D5E6F")
-    assert "#A1B2C3" in v1.upholstery_color
+    assert sorted((v.color_id, v.upholstery_hex) for v in variants) == [
+        ("custom", "#4D5E6F"), ("custom", "#A1B2C3")]
+    assert all(v.upholstery_hex in v.upholstery_color for v in variants)
 
 
 def test_hex_anchor_is_allowed(server, base_image, captured):
