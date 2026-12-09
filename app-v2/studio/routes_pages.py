@@ -73,6 +73,12 @@ def meli_batch_page():
     return page_response("meli-batch.html")
 
 
+@router.get("/retusz")
+def retusz_page():
+    """Lab: Nano Banana 3 edits — mask recolour, cut-out, upscale."""
+    return page_response("retusz.html")
+
+
 @router.get("/experiments")
 def experiments_page():
     return page_response("experiments.html")

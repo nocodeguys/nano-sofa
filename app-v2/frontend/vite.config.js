@@ -10,6 +10,7 @@ import { resolve } from "node:path";
 //   /lab    → lab.html     (editorial composer on the OpenAI Images API)
 //   /meli   → meli.html    (wood-colour recolor of solid-wood beds)
 //   /meli-batch → meli-batch.html (the same recolor over many photos at once)
+//   /retusz → retusz.html  (Nano Banana 3: mask recolour, cut-out, upscale)
 // In dev, API + /catalog.js are proxied to the FastAPI server — start it
 // first (./app-v2/run.sh), then `npm run dev` here.
 export default defineConfig({
@@ -26,6 +27,7 @@ export default defineConfig({
         experiments: resolve(import.meta.dirname, "experiments.html"),
         meli: resolve(import.meta.dirname, "meli.html"),
         "meli-batch": resolve(import.meta.dirname, "meli-batch.html"),
+        retusz: resolve(import.meta.dirname, "retusz.html"),
         admin: resolve(import.meta.dirname, "admin.html"),
       },
     },
