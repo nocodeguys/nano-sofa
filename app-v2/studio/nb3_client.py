@@ -192,13 +192,17 @@ def opaque(image: Image.Image) -> Image.Image:
     return image.convert("RGB")
 
 
-def fit_for_mask_edit(image: Image.Image) -> Image.Image:
+def fit_for_mask_edit(image: Image.Image, *, fill: bool = False,
+                      max_upscale: float = 4.0) -> Image.Image:
     """Scale the base into the 2K patch budget (longest edge <= 2048) and up
-    to the 512 px floor on the shortest edge."""
+    to the 512 px floor on the shortest edge. ``fill`` also scales a smaller
+    picture UP to the 2K budget (at most ``max_upscale``×): a crop around the
+    product then gets the whole budget, so the new weave is rendered with
+    more pixels per loop / rib."""
     width, height = image.size
     scale = 1.0
-    if max(width, height) > MASK_EDIT_MAX_EDGE:
-        scale = MASK_EDIT_MAX_EDGE / max(width, height)
+    if max(width, height) > MASK_EDIT_MAX_EDGE or fill:
+        scale = min(MASK_EDIT_MAX_EDGE / max(width, height), max_upscale)
     if min(width, height) * scale < MASK_EDIT_MIN_EDGE:
         scale = MASK_EDIT_MIN_EDGE / min(width, height)
     if scale == 1.0:
