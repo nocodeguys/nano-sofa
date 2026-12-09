@@ -431,3 +431,19 @@ def test_openrouter_402_variants():
     err = _classify(402, in_flight)
     assert err.code == "OPENROUTER_IN_FLIGHT" and err.retryable
     assert _classify(402, "not json").code == "OPENROUTER_NO_CREDITS"
+
+
+def test_gemini_depleted_credits_are_not_a_rate_limit():
+    """Google answers 402 RESOURCE_EXHAUSTED when a prepaid project runs dry;
+    it must not be retried or shown as 'wait a moment'."""
+    from google.genai import errors as genai_errors
+
+    from app.core.generator import classify_exception
+
+    body = {"error": {"code": 402, "status": "RESOURCE_EXHAUSTED",
+                      "message": "Your prepayment credits are depleted. Please go to AI Studio."}}
+    info = classify_exception(genai_errors.ClientError(402, body))
+    assert (info.error_code, info.retryable, info.http_status) == ("CREDITS_DEPLETED", False, 402)
+
+    limited = {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": "Quota exceeded."}}
+    assert classify_exception(genai_errors.ClientError(429, limited)).error_code == "RATE_LIMITED"

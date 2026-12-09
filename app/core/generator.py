@@ -352,6 +352,13 @@ _ERROR_CATALOG: dict[str, tuple[int, bool, str, str]] = {
         "projektu i spróbuj ponownie.",
         "Model requires a billed (paid-tier) Google Cloud project.",
     ),
+    "CREDITS_DEPLETED": (
+        402, False,
+        "Na projekcie Google powiązanym z tym kluczem skończyły się przedpłacone "
+        "środki. Doładuj je w Google AI Studio (ai.studio/projects → Billing) "
+        "albo przełącz dostawcę na OpenRouter — ponawianie nic nie da.",
+        "Google prepayment credits depleted (402 RESOURCE_EXHAUSTED).",
+    ),
     "UPSTREAM_ERROR": (
         502, True,
         "Błąd po stronie serwera Gemini. Spróbuj ponownie za chwilę.",
@@ -412,6 +419,11 @@ def classify_exception(exc: Exception) -> ErrorInfo:
         if isinstance(exc, genai_errors.APIError):
             code = getattr(exc, "code", None)
             status = (getattr(exc, "status", "") or "").upper()
+            # A prepaid project that ran dry answers 402 RESOURCE_EXHAUSTED —
+            # the same status as a rate limit, but waiting never fixes it.
+            text = str(getattr(exc, "message", "") or exc).lower()
+            if code == 402 or "credits are depleted" in text or "prepayment credits" in text:
+                return _err("CREDITS_DEPLETED")
             if code == 429 or status == "RESOURCE_EXHAUSTED":
                 return _err("RATE_LIMITED")
             if code == 503 or status == "UNAVAILABLE":
