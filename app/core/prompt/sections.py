@@ -528,80 +528,93 @@ def colour_authority(s: PromptSpec) -> Lines:
     return lines
 
 
+def fabric_construction(noun: str, *, looped: bool = False, ribbed: bool = False,
+                        restrained: bool = False) -> tuple[str, str]:
+    """How a fabric close-up is copied: (construction sentence, what of the
+    sample to ignore). Shared by the studio's MATERIAL TEXTURE AUTHORITY
+    paragraph and the Retusz mask edit, so both say the same thing.
+    ``noun`` is the product noun; ``looped`` = bouclé, ``ribbed`` = corduroy,
+    ``restrained`` = the GPT Image dialect of the looped wording."""
+    # Construction-specific wording: the default describes short-pile
+    # Cremona and pushed bouclé into fine uniform grain; corduroy's wales
+    # must stay legible instead of merging (main, 2026-09/10).
+    if restrained:
+        construction = (
+            f"Copy ONLY its yarn construction: the shape, size mix and "
+            f"irregular clustering of the loops, their depth, and the gaps "
+            f"between them. Apply that authentic surface to every upholstered "
+            f"part of the {noun} in image 1 at the sample's true "
+            f"physical scale. SCALE AND CONTRAST LIMIT — HARD REQUIREMENT: do "
+            f"not enlarge, sharpen or exaggerate the loops beyond what the "
+            f"sample photographs show. At normal product-photography distance "
+            f"the bouclé reads as a fine, dense, soft nubbly surface with "
+            f"gentle, low-contrast relief; the gaps between loops are only "
+            f"slightly darker than the loop tops, never grey or black. Do not "
+            f"add crisp edges, glints or extra micro-shadows to make the "
+            f"texture more visible. "
+        )
+        ignored = "colour, folds, zoom, lighting, shadows, crop, and perspective"
+    elif looped:
+        construction = (
+            f"Copy ONLY its yarn construction: the shape, size mix and "
+            f"irregular clustering of the loops, their depth, and the dark "
+            f"gaps between them. Apply that authentic surface to every "
+            f"upholstered part of the {noun} in image 1. Preserve its "
+            f"true physical scale: this is a coarse looped textile, so "
+            f"individual loops and loop clusters stay legible at normal "
+            f"product-photography distance as distinct three-dimensional "
+            f"bumps, each with its own soft highlight and shadowed gap. Never "
+            f"shrink them into fine sand-like grain, felt or a uniform pebbled "
+            f"surface, never enlarge them into an oversized repeating motif, "
+            f"and do not blur, denoise or smooth the loops away. "
+        )
+        ignored = "colour, folds, zoom, lighting, shadows, crop, and perspective"
+    elif ribbed:
+        construction = (
+            f"Copy ONLY its rib construction: the width of each raised "
+            f"wale, the narrow recessed channel between wales, the soft "
+            f"plush pile on the rib tops and its gentle tonal relief. Apply "
+            f"that authentic surface to every upholstered part of the "
+            f"{noun} in image 1 at the sample's true physical scale: "
+            f"the ribs are a few millimetres wide, so at normal "
+            f"product-photography distance they stay clearly legible as "
+            f"fine parallel stripes on every panel — never merged into "
+            f"plain velvet, never shrunk into pin-cord, never enlarged into "
+            f"jumbo cord. Ribs run straight and parallel within each panel, "
+            f"follow the panel's curvature, and change direction only at "
+            f"seams and panel joins, following the construction of the "
+            f"{noun} in image 1. Keep the stripe contrast as low as "
+            f"in the sample: channels are only slightly darker than the rib "
+            f"tops, never black lines. "
+        )
+        ignored = "colour, folds, zoom, lighting, shadows, crop, rib orientation, and perspective"
+    else:
+        construction = (
+            f"Copy ONLY its microscopic yarn construction: strand, "
+            f"nub or loop shape as actually present, real-world scale, density, "
+            f"depth, gaps between yarns, pile direction and surface relief. "
+            f"Do not invent loops or force a matte finish when the reference "
+            f"shows a different construction or optical response. Apply that authentic surface "
+            f"to every upholstered part of the {noun} in image 1. "
+            f"Preserve its true physical scale: fine textiles must merge into "
+            f"dense tactile microdetail at normal product-photography distance, "
+            f"never enlarged into a coarse repeating motif. 'Merge' describes "
+            f"perceived scale only: do not blur, denoise or smooth away the crisp "
+            f"high-frequency separation, fibre edges and micro-shadows. "
+        )
+        ignored = "colour, folds, scale, lighting, shadows, crop, and perspective"
+    return construction, ignored
+
+
 def material_macro(s: PromptSpec) -> Lines:
     if not (s.use_swatch_for_fabric and "material_macro" in s.slots):
         return []
     noun = s.product.noun
     swatch_slot = s.slots["material_macro"]
     if s.swatch_texture_only:
-        # Construction-specific wording: the default describes short-pile
-        # Cremona and pushed bouclé into fine uniform grain; corduroy's wales
-        # must stay legible instead of merging (main, 2026-09/10).
-        if s.restrained:
-            construction = (
-                f"Copy ONLY its yarn construction: the shape, size mix and "
-                f"irregular clustering of the loops, their depth, and the gaps "
-                f"between them. Apply that authentic surface to every upholstered "
-                f"part of the {noun} in image 1 at the sample's true "
-                f"physical scale. SCALE AND CONTRAST LIMIT — HARD REQUIREMENT: do "
-                f"not enlarge, sharpen or exaggerate the loops beyond what the "
-                f"sample photographs show. At normal product-photography distance "
-                f"the bouclé reads as a fine, dense, soft nubbly surface with "
-                f"gentle, low-contrast relief; the gaps between loops are only "
-                f"slightly darker than the loop tops, never grey or black. Do not "
-                f"add crisp edges, glints or extra micro-shadows to make the "
-                f"texture more visible. "
-            )
-            ignored = "colour, folds, zoom, lighting, shadows, crop, and perspective"
-        elif s.material.looped:
-            construction = (
-                f"Copy ONLY its yarn construction: the shape, size mix and "
-                f"irregular clustering of the loops, their depth, and the dark "
-                f"gaps between them. Apply that authentic surface to every "
-                f"upholstered part of the {noun} in image 1. Preserve its "
-                f"true physical scale: this is a coarse looped textile, so "
-                f"individual loops and loop clusters stay legible at normal "
-                f"product-photography distance as distinct three-dimensional "
-                f"bumps, each with its own soft highlight and shadowed gap. Never "
-                f"shrink them into fine sand-like grain, felt or a uniform pebbled "
-                f"surface, never enlarge them into an oversized repeating motif, "
-                f"and do not blur, denoise or smooth the loops away. "
-            )
-            ignored = "colour, folds, zoom, lighting, shadows, crop, and perspective"
-        elif s.material.ribbed:
-            construction = (
-                f"Copy ONLY its rib construction: the width of each raised "
-                f"wale, the narrow recessed channel between wales, the soft "
-                f"plush pile on the rib tops and its gentle tonal relief. Apply "
-                f"that authentic surface to every upholstered part of the "
-                f"{noun} in image 1 at the sample's true physical scale: "
-                f"the ribs are a few millimetres wide, so at normal "
-                f"product-photography distance they stay clearly legible as "
-                f"fine parallel stripes on every panel — never merged into "
-                f"plain velvet, never shrunk into pin-cord, never enlarged into "
-                f"jumbo cord. Ribs run straight and parallel within each panel, "
-                f"follow the panel's curvature, and change direction only at "
-                f"seams and panel joins, following the construction of the "
-                f"{noun} in image 1. Keep the stripe contrast as low as "
-                f"in the sample: channels are only slightly darker than the rib "
-                f"tops, never black lines. "
-            )
-            ignored = "colour, folds, zoom, lighting, shadows, crop, rib orientation, and perspective"
-        else:
-            construction = (
-                f"Copy ONLY its microscopic yarn construction: strand, "
-                f"nub or loop shape as actually present, real-world scale, density, "
-                f"depth, gaps between yarns, pile direction and surface relief. "
-                f"Do not invent loops or force a matte finish when the reference "
-                f"shows a different construction or optical response. Apply that authentic surface "
-                f"to every upholstered part of the {noun} in image 1. "
-                f"Preserve its true physical scale: fine textiles must merge into "
-                f"dense tactile microdetail at normal product-photography distance, "
-                f"never enlarged into a coarse repeating motif. 'Merge' describes "
-                f"perceived scale only: do not blur, denoise or smooth away the crisp "
-                f"high-frequency separation, fibre edges and micro-shadows. "
-            )
-            ignored = "colour, folds, scale, lighting, shadows, crop, and perspective"
+        construction, ignored = fabric_construction(
+            noun, looped=s.material.looped, ribbed=s.material.ribbed,
+            restrained=s.restrained)
         return [
             f"\nMATERIAL TEXTURE AUTHORITY (image {swatch_slot}): image "
             f"{swatch_slot} is a close-up photograph of the real target "
@@ -682,13 +695,13 @@ def material_angles(s: PromptSpec) -> Lines:
     ]
 
 
-def material_behavior(s: PromptSpec) -> Lines:
-    if "material_behavior" not in s.slots:
-        return []
-    behavior_slot = s.slots["material_behavior"]
-    if s.material.looped:
-        return [
-            f"\nFABRIC LIGHT-RESPONSE AUTHORITY (image {behavior_slot}): image "
+def fabric_behavior(behavior_slot: int, *, looped: bool = False) -> str:
+    """The FABRIC LIGHT-RESPONSE AUTHORITY paragraph for a fabric photographed
+    on a fold or curved edge (image ``behavior_slot``). Shared by the studio
+    and the Retusz mask edit."""
+    if looped:
+        return (
+            f"FABRIC LIGHT-RESPONSE AUTHORITY (image {behavior_slot}): image "
             f"{behavior_slot} shows the same target fabric bent over a fold or "
             f"curved edge. Copy ONLY how the looped surface behaves there: on convex "
             f"edges the loops open slightly and their tops catch the light, in concave "
@@ -700,9 +713,9 @@ def material_behavior(s: PromptSpec) -> Lines:
             f"or gathered wrinkles on flat panels. Take nothing else from image "
             f"{behavior_slot}: not its photographed colour, crop, fold, camera angle "
             f"or depth of field. Keep the selected upholstery colour authoritative."
-        ]
-    return [
-        f"\nFABRIC LIGHT-RESPONSE AUTHORITY (image {behavior_slot}): image "
+        )
+    return (
+        f"FABRIC LIGHT-RESPONSE AUTHORITY (image {behavior_slot}): image "
         f"{behavior_slot} shows the same target fabric under grazing light "
         f"and across a curved or touched surface. Copy ONLY its optical "
         f"behaviour: the pile, nap or raised yarn changes local brightness according "
@@ -721,7 +734,13 @@ def material_behavior(s: PromptSpec) -> Lines:
         f"Take nothing else from image {behavior_slot}: not its photographed colour, "
         f"crop, fold, camera angle, depth of field or scale. Keep the selected "
         f"upholstery colour authoritative."
-    ]
+    )
+
+
+def material_behavior(s: PromptSpec) -> Lines:
+    if "material_behavior" not in s.slots:
+        return []
+    return ["\n" + fabric_behavior(s.slots["material_behavior"], looped=s.material.looped)]
 
 
 def material_application(s: PromptSpec) -> Lines:

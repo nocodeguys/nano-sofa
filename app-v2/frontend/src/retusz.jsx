@@ -26,7 +26,7 @@ import { Ic, fileSlug } from "./meli-common.jsx";
 const GOOGLE_KEY_STORAGE = "nano-sofa-v2-api-key";   // shared with the studio page
 const HEX_RE = /^#?[0-9a-fA-F]{6}$/;
 const MODES = [
-  { id: "recolor", label: "Kolor w masce", verb: "Zmień kolor" },
+  { id: "recolor", label: "Kolor i tkanina", verb: "Zmień w masce" },
   { id: "cutout", label: "Packshot bez tła", verb: "Wytnij produkt" },
   { id: "upscale", label: "Upscale", verb: "Powiększ" },
 ];
@@ -77,6 +77,11 @@ function App() {
     }).catch(() => setConfig({ models: [], error: true }));
   }, []);
   const model = config && (config.models || []).find(m => m.id === modelId);
+  // true / false when the server said whether the fabric has a close-up; undefined before config.
+  const fabricPhoto = (id) => {
+    const m = config && (config.materials || []).find(x => x.id === id);
+    return m ? !!m.photo : undefined;
+  };
   const price = (size) => model && model.prices && model.prices[size];
 
   const [mode, setMode] = useStored("nano-sofa-retusz-mode", "recolor");
@@ -114,8 +119,19 @@ function App() {
   const [colorId, setColorId] = useState("");
   const [customHex, setCustomHex] = useState("");
   const [materialId, setMaterialId] = useState("");
+  const [keepColor, setKeepColor] = useState(false);   // change the weave only
+  // Own fabric photos (e.g. the manufacturer's): [flat close-up, on a fold].
+  const [fabricPhotos, setFabricPhotos] = useState([null, null]);
+  const fabricInputs = [useRef(null), useRef(null)];
+  const setFabricPhoto = (i, f) => setFabricPhotos(prev => {
+    const next = [...prev];
+    if (next[i]) URL.revokeObjectURL(next[i].url);
+    next[i] = f ? { file: f, url: URL.createObjectURL(f) } : null;
+    return next;
+  });
   const [note, setNote] = useState("");
   const [strict, setStrict] = useState(true);
+  const [crop, setCrop] = useState(true);              // edit a box around the mask at 2K
   const color = COLORS.find(c => c.id === colorId);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -174,15 +190,28 @@ function App() {
 
   const recolor = () => {
     if (!mask) { setError({ message: "Najpierw zaznacz tapicerkę (albo wgraj własną maskę).", code: "MISSING_MASK" }); return; }
-    if (!color && !HEX_RE.test(customHex.trim())) { setError({ message: "Wybierz kolor z katalogu albo wpisz HEX.", code: "MISSING_COLOR" }); return; }
-    run("Zmieniam kolor w masce…", "/api/retusz/recolor", fd => {
-      if (color) fd.append("color_id", color.id);
+    if ((fabricPhotos[0] || fabricPhotos[1]) && !materialId) { setError({ message: "Do własnego zdjęcia tkaniny wybierz też jej typ (krok 3) — opis i budowa idą z katalogu.", code: "MISSING_MATERIAL" }); return; }
+    if (keepColor && !materialId) { setError({ message: "Przy „zachowaj obecny kolor” wybierz tkaninę (krok 3).", code: "MISSING_MATERIAL" }); return; }
+    if (!keepColor && !color && !HEX_RE.test(customHex.trim())) { setError({ message: "Wybierz kolor z katalogu albo wpisz HEX.", code: "MISSING_COLOR" }); return; }
+    const busyLabel = keepColor ? "Zmieniam tkaninę w masce…" : materialId ? "Zmieniam kolor i tkaninę…" : "Zmieniam kolor w masce…";
+    run(busyLabel, "/api/retusz/recolor", fd => {
+      if (keepColor) fd.append("keep_color", "1");
+      else if (color) fd.append("color_id", color.id);
       else fd.append("custom_hex", customHex.trim());
       fd.append("material_id", materialId);
       fd.append("note", note);
       fd.append("strict", strict ? "1" : "0");
+      fd.append("crop", crop ? "1" : "0");
+      if (materialId && fabricPhotos[0]) fd.append("fabric_image", fabricPhotos[0].file);
+      if (materialId && fabricPhotos[1]) fd.append("fabric_image_2", fabricPhotos[1].file);
       if (mask.file) fd.append("mask", mask.file); else fd.append("mask_ref", mask.ref || "");
-    }, data => addResult(data, `${data.color}${data.material ? " · " + data.material : ""}`));
+    }, data => addResult(data, [
+      data.keep_color ? "obecny kolor" : data.color,
+      data.material,
+      data.material && !data.fabric_photo ? "bez zdjęcia tkaniny" : "",
+      data.fabric_source === "upload" ? `własne zdjęcia ×${data.fabric_photos}` : data.fabric_source === "catalog" ? `zdjęcia z katalogu ×${data.fabric_photos}` : "",
+      data.crop ? "wycinek" : "",
+    ].filter(Boolean).join(" · ")));
   };
   const cutout = () => run("Wycinam produkt…", "/api/retusz/cutout",
     fd => { fd.append("shadow", shadow ? "1" : "0"); fd.append("output_format", "png"); },
@@ -336,8 +365,13 @@ function App() {
               {mask && mask.warning && <div className="hint" style={{ color: "#a4471b" }}>{mask.warning}</div>}
               {mask && <div className="hint">sprawdź maskę w podglądzie („maska”) przed zmianą koloru</div>}
 
-              <div className="field-lbl" style={{ marginTop: 16 }}>2 · kolor z katalogu</div>
-              <input className="input" placeholder="szukaj: nazwa, kod tkaniny, HEX" value={query} onChange={e => setQuery(e.target.value)} />
+              <div className="field-lbl" style={{ marginTop: 16 }}>2 · kolor</div>
+              <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}>
+                <input type="checkbox" checked={keepColor} onChange={e => setKeepColor(e.target.checked)} />
+                zachowaj obecny kolor (zmień tylko strukturę tkaniny)
+              </label>
+              {!keepColor && <>
+              <input className="input" style={{ marginTop: 8 }} placeholder="szukaj: nazwa, kod tkaniny, HEX" value={query} onChange={e => setQuery(e.target.value)} />
               <div className="chip-row" style={{ marginTop: 8, maxHeight: 180, overflowY: "auto" }}>
                 {filtered.map(c => (
                   <button key={c.id} className={"chip " + (colorId === c.id ? "on" : "")} title={`${c.name_pl} · ${c.hex}`}
@@ -350,12 +384,40 @@ function App() {
               <div className="field-lbl" style={{ marginTop: 10 }}>albo własny HEX</div>
               <input className="input mono" placeholder="#B8A48C" value={customHex} maxLength={7}
                 onChange={e => { setCustomHex(e.target.value); if (e.target.value) setColorId(""); }} />
+              </>}
 
               <div className="field-lbl" style={{ marginTop: 16 }}>3 · tkanina</div>
               <select className="select" value={materialId} onChange={e => setMaterialId(e.target.value)}>
                 <option value="">zachowaj obecną tkaninę (zmień tylko kolor)</option>
-                {MATERIALS.map(m => <option key={m.id} value={m.id}>{m.name_pl}</option>)}
+                {MATERIALS.map(m => <option key={m.id} value={m.id}>{m.name_pl}{fabricPhoto(m.id) === false ? " · tylko opis" : ""}</option>)}
               </select>
+              {materialId && <div className="hint">{fabricPhotos[0] || fabricPhotos[1]
+                ? "idą Twoje zdjęcia tkaniny; opis i budowa z katalogu"
+                : fabricPhoto(materialId) === false
+                ? "ta tkanina nie ma zdjęcia w katalogu — struktura idzie z samego opisu"
+                : "zdjęcia tkaniny z katalogu idą jako referencja struktury"}</div>}
+              {materialId && <>
+                <div className="field-lbl" style={{ marginTop: 12 }}>własne zdjęcia tkaniny (opcjonalnie, np. od producenta)</div>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  {["1 · płaski close-up", "2 · na zagięciu"].map((label, i) => (
+                    <div key={i} style={{ display: "grid", gap: 4, justifyItems: "start" }}>
+                      <input ref={fabricInputs[i]} type="file" accept="image/png,image/jpeg,image/webp" style={{ display: "none" }}
+                        data-fabric-slot={i + 1}
+                        onChange={e => { setFabricPhoto(i, e.target.files && e.target.files[0]); e.target.value = ""; }} />
+                      {fabricPhotos[i] ? (
+                        <div style={{ position: "relative" }}>
+                          <img src={fabricPhotos[i].url} alt={label} style={{ width: 84, height: 84, objectFit: "cover", borderRadius: 6, border: "1px solid var(--line)" }} />
+                          <button className="chip" style={{ position: "absolute", top: 2, right: 2, padding: "0 6px" }} title="usuń" onClick={() => setFabricPhoto(i, null)}>×</button>
+                        </div>
+                      ) : (
+                        <button className="chip" disabled={i === 1 && !fabricPhotos[0]} onClick={() => fabricInputs[i].current && fabricInputs[i].current.click()}>+ {label}</button>
+                      )}
+                      {fabricPhotos[i] && <span className="hint" style={{ margin: 0 }}>{label}</span>}
+                    </div>
+                  ))}
+                </div>
+                <div className="hint">1 — tkanina płasko, na wprost: z niej idzie budowa pętelek / splotu. 2 — ta sama tkanina na fałdzie: jak łapie światło na krawędziach.</div>
+              </>}
 
               <div className="field-lbl" style={{ marginTop: 16 }}>dodatkowe polecenie (opcjonalnie, po angielsku)</div>
               <textarea className="input" value={note} maxLength={400} placeholder="np. keep the piping in a darker shade"
@@ -363,6 +425,10 @@ function App() {
               <label style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 12, fontSize: 13 }}>
                 <input type="checkbox" checked={strict} onChange={e => setStrict(e.target.checked)} />
                 ściśle: poza maską zostają oryginalne piksele
+              </label>
+              <label style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8, fontSize: 13 }}>
+                <input type="checkbox" checked={crop} onChange={e => setCrop(e.target.checked)} />
+                edytuj na wycinku wokół maski (więcej pikseli na tkaninę, wynik w pełnej rozdzielczości)
               </label>
             </>}
 
