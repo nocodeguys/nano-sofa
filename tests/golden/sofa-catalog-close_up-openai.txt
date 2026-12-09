@@ -2,7 +2,7 @@
 # engine: openai | model: gpt-image-2.5-flare | max_refs: 16
 # kind=sofa mode=catalog shot=close_up shot_type=close_up catalog_profile=ivory
 # colour=#C3BEB6 material_id=boucle aspect=4:3 res=1K
-# stats: chars=9370 camera_offset_pct=13 preserve_offset_pct=-1 scene_offset_pct=22 negative_offset_pct=93
+# stats: chars=9317 camera_offset_pct=13 preserve_offset_pct=-1 scene_offset_pct=22 negative_offset_pct=95
 
 REFERENCES (6):
   1. base_product             <base-image>
@@ -15,7 +15,7 @@ REFERENCES (6):
 SYSTEM INSTRUCTION:
 (no system field — the persona above is the first paragraph of the prompt)
 
-PROMPT (9370 chars):
+PROMPT (9317 chars):
 You are a product photography assistant producing clean e-commerce imagery of the exact product shown in image 1. Preserve its frame geometry, cushion count, stitching pattern, leg count and leg positions, seat depth, arm height and all visible joinery exactly. Camera angle, framing and crop follow the CAMERA paragraph of the prompt; when it says to keep image 1's camera, keep it exactly. Never add throw pillows, decorative objects or accessories that are neither in image 1 nor asked for in the prompt. Never change proportions to look more editorial. Never render text, brand names or price labels.
 
 Edit the sofa in image 1 to produce a product photography variant with the specifications below. Image 1 is the geometry authority: the output shows this exact sofa, changed only where this prompt says so.
@@ -33,7 +33,13 @@ SCENE (close-up crop): behind the cropped region only the backdrop is visible, r
 SOURCE BACKGROUND DISCARD — HARD REQUIREMENT: completely discard image 1's background, wall, floor, shadows and lighting gradient. Every out-of-focus pixel behind the sofa is the backdrop tone above — never image 1's background, never warmer, darker or more yellow than that tone, and never a tint borrowed from the upholstery colour.
 
 UPHOLSTERY: neutral greige grey-beige, like light natural stone (hex #C3BEB6) bouclé fabric.
-Texture detail: Authentic heavy upholstery bouclé made from looped yarns. The surface is built from irregular open and closed yarn loops gathered into small uneven clusters, with tiny darker cavities between the loops. Loop size, density and softness match the physical sample photographs exactly: at normal furniture-photography distance the bouclé reads as a fine, dense, soft nubbly surface with gentle three-dimensional relief, neither enlarged into coarse curls nor flattened into smooth felt, foam or plaster. The relief is soft and low in contrast: loops and gaps differ by only a few tones of the same colour, like soft cotton-wool, never crisp, crinkled, flaky or glittering, with no dark flecks, grey speckle or multi-tone tweed effect. The large-scale shading of the form (curves, edges, the roll of the base) stays stronger than the texture contrast, so the texture follows the shape instead of lying on it like noise. Soft wool-and-cotton character, dense and substantial, completely matte; tonal variation between individual yarns stays within the selected colour and never warms or cools it. The distribution is organic and non-repeating, never a perfectly even pebble texture. Drape: a thick, springy, fairly stiff textile upholstered taut over firm foam. Flat panels stay smooth and tensioned, edges and seams are softly rounded by the fabric's own thickness, and it bends only in broad soft radii, with no wrinkles, puckering, gathering, ripples or loose slipcover folds.
+Texture detail: Reproduce the bouclé upholstery texture shown in the reference image. Create a dense, compact textile surface made of fine, tightly curled yarn loops and small irregular knots. The loops should be low-profile, closely packed and uneven in shape, forming tiny interconnected curls and short winding clusters. Maintain an organic, non-repeating texture with no dominant weave direction. The underlying fabric should remain concealed beneath the dense loop structure.
+
+Give the fabric a clearly defined but shallow three-dimensional relief. Individual curls should catch soft highlights, with delicate contact shadows in the narrow crevices between them. Preserve fine fiber detail without harsh outlines, excessive contrast or exaggerated bump depth. The surface should feel tactile and softly textured, with minimal stray fibers and no long fuzzy halo.
+
+Use a matte, diffusely reflecting material with high surface roughness and no visible glossy sheen. Let soft directional light reveal the texture naturally. Keep the bouclé structure visible in illuminated areas without flattening it into a smooth surface or blowing out its detail.
+
+Wrap the fabric naturally around the upholstered form. Maintain a consistent real-world texture scale across all components, without stretching or enlarging the loops on curved surfaces. At furniture-viewing distance, the material should read as a fine, dense, irregular texture; in close-up, small curled yarn loops and knots should become distinguishable. Preserve the reference furniture geometry, seams and proportions. Apply these instructions to the upholstery material only.
 
 COLOUR AUTHORITY (image 3): image 3 is a flat, evenly lit patch of the exact target upholstery colour #C3BEB6. It is the single authority for the hue, saturation and lightness of the upholstery. Under the scene's neutral key light the upholstery's mid-tones must match this patch; highlights may be lighter and shadows darker, but the hue and the overall depth of the colour must not shift. Image 3 carries no texture, geometry or lighting — take nothing else from it, and never apply it to the backdrop, bedding or floor.
 
@@ -49,4 +55,4 @@ FABRIC LIGHT-RESPONSE AUTHORITY (image 6): image 6 shows the same target fabric 
 
 OUTPUT STYLE: e-commerce hero photography, photorealistic, neutral color grading
 
-NEGATIVE (must not appear in output): teddy or sherpa fleece; terry-towel pile; chenille; velvet; uniform pebbled foam; stucco or plaster texture; matted synthetic fur; flat printed grain; flat sand-like grain without visible loops; felt or flat microfleece; suede or brushed nubuck; wrinkled, puckered or gathered upholstery; ripples or creases on flat panels; loose slipcover drape; pearly or satin sheen; crumpled paper or crinkled tissue texture; astrakhan or curly lamb fleece; dark flecks, grey speckle or tweed-like multicolour; high-contrast, noisy or glittering grain; oversized chunky curls or enlarged loops.
+NEGATIVE (must not appear in output): oversized loops; chunky knit; braided yarn; cable knit; regular woven grid; visible backing; sparse curls; deep holes; long pile; shaggy fleece; faux fur; cotton wool; excessive fuzz; velvet sheen; satin reflections; plastic surface; sponge-like pores; pebbled leather; repetitive procedural pattern; stretched texture; exaggerated displacement; sharp crunchy detail; oversharpening.
