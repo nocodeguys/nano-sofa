@@ -130,6 +130,65 @@
       "note_pl": "stabilny od 2026-10-06; najlepszy balans jakości, spójności i ceny; 14 referencji"
     },
     {
+      "id": "gemini-nano-banana-3",
+      "engine": "gemini",
+      "provider": "google",
+      "label": "Nano Banana 3 · nowy",
+      "short": "NB 3",
+      "tier": "flash",
+      "status": "active",
+      "surfaces": [
+        "studio",
+        "editorial",
+        "meli"
+      ],
+      "max_refs": 14,
+      "resolutions": [
+        "1K",
+        "2K",
+        "4K"
+      ],
+      "supports_resolution_param": true,
+      "aspects": [
+        "1:1",
+        "3:4",
+        "4:3",
+        "2:3",
+        "3:2",
+        "4:5",
+        "9:16",
+        "16:9",
+        "21:9"
+      ],
+      "thinking": {
+        "on_by_default": true,
+        "can_disable": false,
+        "levels": [
+          "minimal",
+          "medium",
+          "high"
+        ],
+        "default": "medium"
+      },
+      "pricing": {
+        "output_image": {
+          "1K": 0.0336,
+          "2K": 0.0504,
+          "4K": 0.113
+        },
+        "output_image_batch": {
+          "1K": 0.0168,
+          "2K": 0.0252,
+          "4K": 0.0567
+        },
+        "text_input_per_1m": 1.5,
+        "input_image_tokens": 258,
+        "thinking_per_1m": 7.5
+      },
+      "deprecation": null,
+      "note_pl": "premiera 2026-12-08; cena jak NB 2.1 (1K–4K); test obok 2.1 przed zmianą domyślnego. 8K i edycja maską/warstwami tylko przez Interactions API (moduł Retusz)"
+    },
+    {
       "id": "gemini-3-pro-image",
       "engine": "gemini",
       "provider": "google",

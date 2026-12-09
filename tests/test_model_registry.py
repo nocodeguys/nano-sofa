@@ -110,3 +110,16 @@ def test_bad_registry_is_rejected(tmp_path):
     bad.write_text('{"defaults": {"studio": "nope"}, "models": []}')
     with pytest.raises(ValueError):
         ModelRegistry(bad)
+
+
+def test_nano_banana_3_is_offered_next_to_2_1_without_taking_the_default():
+    nb3 = registry.get("gemini-nano-banana-3")
+    nb21 = registry.get("gemini-nano-banana-2.1")
+    assert nb3 is not None and nb3.engine == "gemini" and not nb3.deprecated
+    assert {"studio", "editorial", "meli"} <= set(nb3.surfaces)
+    # Same per-image price as 2.1 at 1K-4K (Gemini API, 2026-12-08 launch).
+    for res in ("1K", "2K", "4K"):
+        assert nb3.price_per_image(res) == nb21.price_per_image(res)
+    # 2.1 stays the default until the side-by-side comparison is done.
+    for surface in ("studio", "editorial"):
+        assert registry.default_for(surface) == "gemini-nano-banana-2.1"
