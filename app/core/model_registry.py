@@ -21,7 +21,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 REGISTRY_PATH = _REPO_ROOT / "app-v2" / "models.json"
 
 ENGINES = ("gemini", "openai", "openrouter")
-SURFACES = ("studio", "lab", "editorial", "meli")
+SURFACES = ("studio", "lab", "editorial", "meli", "retusz")
 RESOLUTION_ORDER = ["1K", "2K", "4K"]
 
 

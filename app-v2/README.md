@@ -82,6 +82,7 @@ server (it serves `frontend/dist`).
 - `/video` → `frontend/video.html` — video studio (`src/video.jsx`)
 - `/editorial` → `frontend/editorial.html` — freeform editorial shots, no base photo (`src/editorial.jsx`)
 - `/lab` → `frontend/lab.html` — experimental: the studio wizard (`src/app-v2.jsx` in `data-mode="lab"`) rendering with GPT Image 2.5 Flare / Sunburst on the OpenAI Images API, user's own OpenAI key; beds by default (engine `studio/openai_images.py`)
+- `/retusz` → `frontend/retusz.html` — Lab: Nano Banana 3 edits of one photo on Google's Interactions API, user's own Google key: colour change inside a mask (auto upholstery mask or uploaded PNG; "ściśle" keeps the original pixels outside it), packshot on a transparent background, upscale to 2K/4K/8K (`src/retusz.jsx`, routes `studio/retusz.py`, REST client `studio/nb3_client.py`)
 - `/admin` → `frontend/admin.html` — local catalogue administration (`src/admin.jsx`)
 - `/help` → `frontend/help.html` — user guide (`src/help.js`)
 - `/docs` → FastAPI Swagger UI

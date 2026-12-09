@@ -11,13 +11,15 @@
     "Sources: docs/research/nano-banana-state.md and docs/research/gpt-image-state.md",
     "        (2026-10-20). Prices USD per image unless stated.",
     "product: true on an OpenRouter model = it may run the Lab product wizard (base photo + full reference plan) — surfaces then include \"lab\". Since 2026-10-21 every active OpenRouter model is offered in the Lab as an experiment; FLUX / Seedream / Krea failed the 2026-10 bake-off on product geometry, so Lab results from them need a visual check.",
-    "surface \"meli\": the /meli wood-recolor lab lists every OpenRouter model plus the direct Gemini models tagged \"meli\" (user's own Google key); its default is defaults.meli."
+    "surface \"meli\": the /meli wood-recolor lab lists every OpenRouter model plus the direct Gemini models tagged \"meli\" (user's own Google key); its default is defaults.meli.",
+    "surface \"retusz\": the /retusz Lab page (Nano Banana 3 mask edit, cut-out, upscale on the Interactions API, studio/nb3_client.py); its default is defaults.retusz. An \"8K\" price there is used only by the Retusz upscale — the studio pickers stop at 4K."
   ],
   "defaults": {
     "studio": "gemini-nano-banana-2.1",
     "editorial": "gemini-nano-banana-2.1",
     "lab": "openai/gpt-image-2.5-flare",
-    "meli": "google/gemini-nano-banana-2.1"
+    "meli": "google/gemini-nano-banana-2.1",
+    "retusz": "gemini-nano-banana-3"
   },
   "eta_seed": {
     "flash": {
@@ -140,7 +142,8 @@
       "surfaces": [
         "studio",
         "editorial",
-        "meli"
+        "meli",
+        "retusz"
       ],
       "max_refs": 14,
       "resolutions": [
@@ -174,12 +177,14 @@
         "output_image": {
           "1K": 0.0336,
           "2K": 0.0504,
-          "4K": 0.113
+          "4K": 0.113,
+          "8K": 0.3402
         },
         "output_image_batch": {
           "1K": 0.0168,
           "2K": 0.0252,
-          "4K": 0.0567
+          "4K": 0.0567,
+          "8K": 0.1701
         },
         "text_input_per_1m": 1.5,
         "input_image_tokens": 258,
