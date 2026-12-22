@@ -7,7 +7,10 @@ import signal
 import subprocess
 import sys
 import time
+from datetime import timedelta
 from pathlib import Path
+
+import sqlalchemy as sa
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -74,3 +77,34 @@ def test_killed_worker(client, upload, environment, tmp_path):
         starts = [s.starts for s in session.query(Step).filter_by(batch_id=batch["id"], superseded=False)]
     assert before.get("done", 0) >= 4
     assert 12 <= sum(starts) <= 12 + 3, "only the photos that were running may be made twice"
+
+
+def test_worker_repeats_a_failed_try_and_queues_lost_work_again(client, upload, environment, tmp_path):
+    """Both need the real worker: its library lets only some places queue more work."""
+    from nano.db import session_scope
+    from nano.models import QUEUED, Step, now
+
+    def order(name):
+        photo = upload(name)
+        files = [{"field": "image", "upload": photo["id"]}]
+        item = {"action": "scene.mask", "name": name, "upload_id": photo["id"], "files": files}
+        return client.post("/api/jobs", json={"kind": "meli-scene", "items": [item]}).json()
+
+    with (tmp_path / "worker.log").open("w") as log:
+        batch = order("[[fail-once:MODEL_OVERLOADED]].jpg")
+        lost = order("lost.jpg")
+        with session_scope() as session:
+            step = session.get(Step, lost["items"][0]["steps"][0]["id"])
+            assert step.status == QUEUED
+            session.execute(
+                sa.text("delete from dbos.workflow_status where workflow_uuid like :id"), {"id": f"{step.id}-%"}
+            )
+            step.queued_at = now() - timedelta(hours=1)
+        worker = _worker(environment, log)
+        try:
+            done = _wait(client, f"/api/batches/{batch['id']}", lambda b: b["step_counts"] == {"done": 1})
+            assert done["items"][0]["steps"][0]["attempts"] == 2
+            _wait(client, f"/api/batches/{lost['id']}", lambda b: b["step_counts"] == {"done": 1}, seconds=80)
+        finally:
+            worker.send_signal(signal.SIGTERM)
+            worker.wait()
