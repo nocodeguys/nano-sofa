@@ -185,6 +185,7 @@ back to step 6.
 
 1. **Zdjęcia** → choose a product photo → generate. After some seconds you see a *drawn* sofa.
    The top bar says „tryb próbny”. This proves that all parts work together.
+   (Pretend photos also count in **Historia → Koszty**, a few cents each. Make only one or two.)
 2. In Coolify delete the variable `FAKE_AI` in **both** apps → **Restart** both.
 3. Generate one real photo with 1K. It costs a few cents. Compare it with the old site.
 

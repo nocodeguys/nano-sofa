@@ -4,6 +4,7 @@ Photos, videos and batches of furniture photos made with AI models, for one
 team. Python (FastAPI) + Postgres on the server, React + TypeScript in the
 browser. The old app in `../app-v2` keeps running on its own; this one **uses
 its picture engine** (`../app-v2/studio`, `../app/core`) without changing it.
+How to put it on a server: [DEPLOY.md](DEPLOY.md). Every setting: [.env.example](.env.example).
 
 ## Commands (run them in `app-v3/`)
 
@@ -39,7 +40,10 @@ Rules that must stay true:
 - One failed photo never stops the others. Temporary errors are tried 3 times. A
   bad key or no credit **pauses** the batch (`runner.py`), and a person resumes it.
 - A killed worker costs at most the renders that were running. `tests/test_restart.py` kills it for real.
-- A batch keeps the catalogue version, model and settings it was ordered with.
+- A batch of many photos keeps the catalogue version, model and settings it was ordered with.
+  One-photo pages use the newest catalogue; each render notes its version (`Step.catalogue_version_id`).
+- Deleting photos does not change what was spent (`past_costs`).
+- A sample, preset or setting that names an upload keeps it from the nightly clean-up (`housekeeping.used_uploads`).
 - Pictures live as files in `DATA_DIR/outputs`; the database holds names and facts.
 - The picture rules of `../ARCHITECTURE.md` (prompts, references) live in the engine. Don't copy them here.
 
@@ -49,9 +53,13 @@ Rules that must stay true:
 backend/nano/
   settings.py db.py models.py    settings from the environment, database, tables
   storage.py catalogue.py batches.py security.py    photos, catalogue versions, orders, accounts
+  start.py worker.py web.py      what the Docker image runs (APP_ROLE=web or worker)
+  cleanup.py backup.py           nightly: old files go, new photos are copied to a storage
+  import_old/                    brings the photos and catalogue of the old site
   engine/    the old picture engine behind one door; fake.py = fake AI
   jobs/      queue, one step, nightly work (chores.py lists it)
-  kinds/     how one kind of batch plans its steps (Meli Tła: mask → background → fill)
+  kinds/     how one kind of batch plans its steps (Meli Tła: mask → background → fill;
+             colour_set.py: the first colour, then the others with it as their scene)
   api/       one file per topic; every file with `router` is found by itself
   migrations/ database changes (`alembic`), run by `python -m nano.migrate` at start
 frontend/src/
@@ -59,6 +67,7 @@ frontend/src/
   api/       typed client, hooks (hooks.ts), types made from the Python code (schema.d.ts)
   ui/        shared pieces: Workspace, Section, Choice, PhotoPicker, FolderDrop, Lightbox, Dialog, Toast
   lib/       small helpers without screens
+  studio-form/   the form and preview that Zdjęcia and Lab share
   pages/<name>/index.tsx    one folder per page, loaded when opened
 tests/       server tests on a real Postgres; frontend/e2e = browser tests on the real app
 ```
