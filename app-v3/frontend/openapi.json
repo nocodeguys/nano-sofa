@@ -864,6 +864,460 @@
     }
    }
   },
+  "/api/catalogue": {
+   "get": {
+    "tags": [
+     "catalogue"
+    ],
+    "summary": "Get Catalogue",
+    "operationId": "get_catalogue",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CatalogueState"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Client Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/catalogue/draft": {
+   "put": {
+    "tags": [
+     "catalogue"
+    ],
+    "summary": "Save Draft",
+    "description": "Saves the whole draft; it may be unfinished.",
+    "operationId": "save_draft",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DraftIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CatalogueState"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "catalogue"
+    ],
+    "summary": "Discard Draft",
+    "operationId": "discard_draft",
+    "parameters": [
+     {
+      "name": "revision",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Revision"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CatalogueState"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/catalogue/draft/pictures": {
+   "post": {
+    "tags": [
+     "catalogue"
+    ],
+    "summary": "Put Picture",
+    "operationId": "put_picture",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_put_picture_api_catalogue_draft_pictures_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CatalogueState"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "catalogue"
+    ],
+    "summary": "Delete Picture",
+    "operationId": "delete_picture",
+    "parameters": [
+     {
+      "name": "revision",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Revision"
+      }
+     },
+     {
+      "name": "area",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "enum": [
+        "materials",
+        "backdrops",
+        "scenes",
+        "meli"
+       ],
+       "type": "string",
+       "title": "Area"
+      }
+     },
+     {
+      "name": "entry_id",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Entry Id"
+      }
+     },
+     {
+      "name": "role",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Role"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CatalogueState"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/catalogue/publish": {
+   "post": {
+    "tags": [
+     "catalogue"
+    ],
+    "summary": "Publish",
+    "operationId": "publish",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PublishIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CatalogueState"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Client Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/catalogue/versions": {
+   "get": {
+    "tags": [
+     "catalogue"
+    ],
+    "summary": "List Versions",
+    "description": "Newest first, each with what it changed against the one before it.",
+    "operationId": "list_versions",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 50,
+       "minimum": 1,
+       "default": 20,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "before",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Before"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/VersionOut"
+         },
+         "title": "Response List Versions Api Catalogue Versions Get"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/catalogue/versions/{version_id}/restore": {
+   "post": {
+    "tags": [
+     "catalogue"
+    ],
+    "summary": "Restore Version",
+    "operationId": "restore_version",
+    "parameters": [
+     {
+      "name": "version_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Version Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RestoreIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CatalogueState"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/catalogue/versions/{version_id}/edit": {
+   "post": {
+    "tags": [
+     "catalogue"
+    ],
+    "summary": "Edit Version",
+    "description": "An older version becomes the draft.",
+    "operationId": "edit_version",
+    "parameters": [
+     {
+      "name": "version_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Version Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CatalogueState"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/catalogue/export": {
+   "get": {
+    "tags": [
+     "catalogue"
+    ],
+    "summary": "Export Catalogue",
+    "description": "The published catalogue as a ZIP, laid out like ``app-v2/``.",
+    "operationId": "export_catalogue",
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "description": "Client Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/costs": {
    "get": {
     "tags": [
@@ -1932,6 +2386,133 @@
     ],
     "title": "AppConfig"
    },
+   "Backdrop": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name_pl": {
+      "type": "string",
+      "title": "Name Pl"
+     },
+     "hex": {
+      "type": "string",
+      "title": "Hex"
+     },
+     "prompt_en": {
+      "type": "string",
+      "title": "Prompt En"
+     },
+     "note_pl": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note Pl"
+     },
+     "plate": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plate"
+     },
+     "preview": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preview"
+     },
+     "transparent": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transparent"
+     },
+     "aliases": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Aliases"
+     },
+     "locks": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Locks"
+     },
+     "camera_defaults": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Camera Defaults"
+     },
+     "normalize": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Normalize"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "id",
+     "name_pl",
+     "hex",
+     "prompt_en"
+    ],
+    "title": "Backdrop"
+   },
    "BatchOut": {
     "properties": {
      "id": {
@@ -2222,6 +2803,47 @@
     "title": "BatchUnchanged",
     "description": "The answer to ``GET /api/batches/{id}?since=N`` when nothing is newer than N."
    },
+   "Body_put_picture_api_catalogue_draft_pictures_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     },
+     "revision": {
+      "type": "integer",
+      "title": "Revision"
+     },
+     "area": {
+      "type": "string",
+      "enum": [
+       "materials",
+       "backdrops",
+       "scenes",
+       "meli"
+      ],
+      "title": "Area"
+     },
+     "entry_id": {
+      "type": "string",
+      "title": "Entry Id"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role",
+      "description": "materials: macro, left …; meli: 1–4 or `new`; else anything"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file",
+     "revision",
+     "area",
+     "entry_id",
+     "role"
+    ],
+    "title": "Body_put_picture_api_catalogue_draft_pictures_post"
+   },
    "Body_upload_photo_api_uploads_post": {
     "properties": {
      "file": {
@@ -2235,6 +2857,142 @@
      "file"
     ],
     "title": "Body_upload_photo_api_uploads_post"
+   },
+   "Catalog": {
+    "properties": {
+     "materials": {
+      "items": {
+       "$ref": "#/components/schemas/Material"
+      },
+      "type": "array",
+      "title": "Materials"
+     },
+     "collections": {
+      "items": {
+       "$ref": "#/components/schemas/Collection"
+      },
+      "type": "array",
+      "title": "Collections"
+     },
+     "colors": {
+      "items": {
+       "$ref": "#/components/schemas/Colour"
+      },
+      "type": "array",
+      "title": "Colors"
+     },
+     "backdrops": {
+      "items": {
+       "$ref": "#/components/schemas/Backdrop"
+      },
+      "type": "array",
+      "title": "Backdrops"
+     },
+     "scenes": {
+      "items": {
+       "$ref": "#/components/schemas/Scene"
+      },
+      "type": "array",
+      "title": "Scenes"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "materials",
+     "collections",
+     "colors",
+     "backdrops",
+     "scenes"
+    ],
+    "title": "Catalog"
+   },
+   "CataloguePayload": {
+    "properties": {
+     "catalog": {
+      "$ref": "#/components/schemas/Catalog"
+     },
+     "meli": {
+      "$ref": "#/components/schemas/MeliPalette"
+     },
+     "default_models": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Default Models"
+     }
+    },
+    "type": "object",
+    "required": [
+     "catalog",
+     "meli",
+     "default_models"
+    ],
+    "title": "CataloguePayload",
+    "description": "``CatalogueVersion.payload``"
+   },
+   "CatalogueState": {
+    "properties": {
+     "revision": {
+      "type": "integer",
+      "title": "Revision",
+      "description": "0 = no draft yet; send it with every change"
+     },
+     "draft": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DraftInfo"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "published_id": {
+      "type": "integer",
+      "title": "Published Id"
+     },
+     "payload": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Payload",
+      "description": "shape: CataloguePayload"
+     },
+     "files": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Files"
+     },
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/Change"
+      },
+      "type": "array",
+      "title": "Changes"
+     },
+     "problems": {
+      "items": {
+       "$ref": "#/components/schemas/Problem"
+      },
+      "type": "array",
+      "title": "Problems"
+     }
+    },
+    "type": "object",
+    "required": [
+     "revision",
+     "draft",
+     "published_id",
+     "payload",
+     "files",
+     "changes",
+     "problems"
+    ],
+    "title": "CatalogueState",
+    "description": "What administrators edit: the draft, or the published version while there is none."
    },
    "CatalogueUsed": {
     "properties": {
@@ -2276,6 +3034,196 @@
      "published_at"
     ],
     "title": "CatalogueUsed"
+   },
+   "Change": {
+    "properties": {
+     "area": {
+      "type": "string",
+      "title": "Area"
+     },
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "before": {
+      "type": "string",
+      "title": "Before",
+      "default": ""
+     },
+     "after": {
+      "type": "string",
+      "title": "After",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "area",
+     "id",
+     "text"
+    ],
+    "title": "Change"
+   },
+   "Collection": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name_pl": {
+      "type": "string",
+      "title": "Name Pl"
+     },
+     "material": {
+      "type": "string",
+      "title": "Material"
+     },
+     "description_pl": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description Pl"
+     },
+     "codes": {
+      "items": {
+       "$ref": "#/components/schemas/ColourCode"
+      },
+      "type": "array",
+      "title": "Codes"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "id",
+     "name_pl",
+     "material",
+     "codes"
+    ],
+    "title": "Collection"
+   },
+   "Colour": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name_pl": {
+      "type": "string",
+      "title": "Name Pl"
+     },
+     "hex": {
+      "type": "string",
+      "title": "Hex"
+     },
+     "prompt_en": {
+      "type": "string",
+      "title": "Prompt En"
+     },
+     "fabric": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fabric"
+     },
+     "covers": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Covers"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "id",
+     "name_pl",
+     "hex",
+     "prompt_en"
+    ],
+    "title": "Colour"
+   },
+   "ColourCode": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "hex": {
+      "type": "string",
+      "title": "Hex"
+     },
+     "name_pl": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name Pl"
+     },
+     "prompt_en": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prompt En"
+     },
+     "group": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Group"
+     },
+     "hex_verified": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hex Verified"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "code",
+     "hex"
+    ],
+    "title": "ColourCode"
    },
    "CostLine": {
     "properties": {
@@ -2357,6 +3305,47 @@
     ],
     "title": "CostReport",
     "description": "USD. Every paid render counts, also the ones that were made again later."
+   },
+   "DraftIn": {
+    "properties": {
+     "revision": {
+      "type": "integer",
+      "title": "Revision"
+     },
+     "payload": {
+      "$ref": "#/components/schemas/CataloguePayload"
+     }
+    },
+    "type": "object",
+    "required": [
+     "revision",
+     "payload"
+    ],
+    "title": "DraftIn"
+   },
+   "DraftInfo": {
+    "properties": {
+     "author": {
+      "type": "string",
+      "title": "Author"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     },
+     "from_current": {
+      "type": "boolean",
+      "title": "From Current"
+     }
+    },
+    "type": "object",
+    "required": [
+     "author",
+     "updated_at",
+     "from_current"
+    ],
+    "title": "DraftInfo"
    },
    "ErrorOut": {
     "properties": {
@@ -2754,6 +3743,155 @@
     ],
     "title": "LoginIn"
    },
+   "Material": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name_pl": {
+      "type": "string",
+      "title": "Name Pl"
+     },
+     "prop_pl": {
+      "type": "string",
+      "title": "Prop Pl"
+     },
+     "finish_pl": {
+      "type": "string",
+      "title": "Finish Pl"
+     },
+     "tex": {
+      "type": "string",
+      "title": "Tex"
+     },
+     "noun_en": {
+      "type": "string",
+      "title": "Noun En"
+     },
+     "texture_en": {
+      "type": "string",
+      "title": "Texture En"
+     },
+     "avoid_en": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avoid En"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "id",
+     "name_pl",
+     "prop_pl",
+     "finish_pl",
+     "tex",
+     "noun_en",
+     "texture_en"
+    ],
+    "title": "Material"
+   },
+   "MeliColour": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name_pl": {
+      "type": "string",
+      "title": "Name Pl"
+     },
+     "hex": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hex"
+     },
+     "opacity": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Opacity"
+     },
+     "finish": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finish"
+     },
+     "prompt_en": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prompt En"
+     },
+     "group": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Group"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "id",
+     "name_pl"
+    ],
+    "title": "MeliColour"
+   },
+   "MeliPalette": {
+    "properties": {
+     "colors": {
+      "items": {
+       "$ref": "#/components/schemas/MeliColour"
+      },
+      "type": "array",
+      "title": "Colors"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "colors"
+    ],
+    "title": "MeliPalette"
+   },
    "ModelName": {
     "properties": {
      "id": {
@@ -2892,6 +4030,58 @@
      "color"
     ],
     "title": "PictureOut"
+   },
+   "Problem": {
+    "properties": {
+     "path": {
+      "type": "string",
+      "title": "Path"
+     },
+     "where": {
+      "type": "string",
+      "title": "Where"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "level": {
+      "type": "string",
+      "enum": [
+       "error",
+       "warning"
+      ],
+      "title": "Level",
+      "default": "error"
+     }
+    },
+    "type": "object",
+    "required": [
+     "path",
+     "where",
+     "message"
+    ],
+    "title": "Problem",
+    "description": "``path`` leads to the field: ``materials/2/texture_en``. A warning does not stop publishing."
+   },
+   "PublishIn": {
+    "properties": {
+     "revision": {
+      "type": "integer",
+      "title": "Revision"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 500,
+      "title": "Note",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "revision"
+    ],
+    "title": "PublishIn"
    },
    "RenderDetails": {
     "properties": {
@@ -3232,6 +4422,77 @@
     ],
     "title": "RenderOut",
     "description": "One finished render (a step of a batch)."
+   },
+   "RestoreIn": {
+    "properties": {
+     "current_id": {
+      "type": "integer",
+      "title": "Current Id",
+      "description": "the published version the person is looking at"
+     }
+    },
+    "type": "object",
+    "required": [
+     "current_id"
+    ],
+    "title": "RestoreIn"
+   },
+   "Scene": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name_pl": {
+      "type": "string",
+      "title": "Name Pl"
+     },
+     "prompt_en": {
+      "type": "string",
+      "title": "Prompt En"
+     },
+     "prop_pl": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prop Pl"
+     },
+     "preview": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preview"
+     },
+     "photo": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Photo"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "id",
+     "name_pl",
+     "prompt_en"
+    ],
+    "title": "Scene"
    },
    "StartIn": {
     "properties": {
@@ -3730,6 +4991,48 @@
      "last_login_at"
     ],
     "title": "UserOut"
+   },
+   "VersionOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "author": {
+      "type": "string",
+      "title": "Author"
+     },
+     "note": {
+      "type": "string",
+      "title": "Note"
+     },
+     "published_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Published At"
+     },
+     "current": {
+      "type": "boolean",
+      "title": "Current"
+     },
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/Change"
+      },
+      "type": "array",
+      "title": "Changes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "author",
+     "note",
+     "published_at",
+     "current",
+     "changes"
+    ],
+    "title": "VersionOut"
    },
    "ZipEntry": {
     "properties": {

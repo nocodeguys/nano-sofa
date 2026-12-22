@@ -22,6 +22,7 @@ import nano.api as package
 from nano.api.deps import current_user
 from nano.api.schemas import ErrorOut
 from nano.batches import BatchError
+from nano.catalogue_shape import CatalogueError
 from nano.settings import get_settings
 
 log = logging.getLogger("nano.web")
@@ -53,6 +54,10 @@ def create_app() -> FastAPI:
     @app.exception_handler(BatchError)
     async def batch_error(_request: Request, exc: BatchError) -> Response:
         return _error(409, str(exc), "NOT_POSSIBLE")
+
+    @app.exception_handler(CatalogueError)
+    async def catalogue_error(_request: Request, exc: CatalogueError) -> Response:
+        return _error(exc.status, str(exc), exc.code)
 
     @app.exception_handler(RequestValidationError)
     async def bad_request(_request: Request, exc: RequestValidationError) -> Response:

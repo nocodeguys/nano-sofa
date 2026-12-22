@@ -20,6 +20,8 @@ export function Lightbox(props: {
   onClose: () => void;
   /** more buttons for the open picture, e.g. accept / reject */
   children?: ReactNode;
+  /** what the slider compares with, when it is not the original photo */
+  beforeLabel?: string;
 }) {
   const { pictures, index, onIndex, onClose } = props;
   const [split, setSplit] = useState<number | null>(null);
@@ -52,7 +54,7 @@ export function Lightbox(props: {
               className={`ghost-btn${comparing ? " on" : ""}`}
               onClick={() => setSplit(comparing ? null : 50)}
             >
-              Porównaj z oryginałem
+              {props.beforeLabel ?? "Porównaj z oryginałem"}
             </button>
           )}
           <a className="ghost-btn" href={downloadUrl(picture.url, picture.name)}>

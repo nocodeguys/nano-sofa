@@ -117,7 +117,12 @@ class Engine:
             raise KeyError(path)
         if path == "video-models":
             params = {"api_key": "" if get_settings().fake_ai else get_settings().gemini_api_key}
-        return self._send("GET", f"/api/{path}", snap, params=params)
+        answer = self._send("GET", f"/api/{path}", snap, params=params)
+        if path == "meli/config":  # the engine read this default once, while it was imported
+            wanted = snap.payload["default_models"].get("meli")
+            if any(m["id"] == wanted for m in answer.data.get("models", [])):
+                answer.data["default_model"] = wanted
+        return answer
 
     def _send(self, method: str, url: str, snap: snapshot.Snapshot, **kwargs: Any) -> Answer:
         self.prepare(snap)

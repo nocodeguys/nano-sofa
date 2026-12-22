@@ -286,6 +286,156 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Catalogue */
+        get: operations["get_catalogue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalogue/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Draft
+         * @description Saves the whole draft; it may be unfinished.
+         */
+        put: operations["save_draft"];
+        post?: never;
+        /** Discard Draft */
+        delete: operations["discard_draft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalogue/draft/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put Picture */
+        post: operations["put_picture"];
+        /** Delete Picture */
+        delete: operations["delete_picture"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalogue/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish */
+        post: operations["publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalogue/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Versions
+         * @description Newest first, each with what it changed against the one before it.
+         */
+        get: operations["list_versions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalogue/versions/{version_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Version */
+        post: operations["restore_version"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalogue/versions/{version_id}/edit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Edit Version
+         * @description An older version becomes the draft.
+         */
+        post: operations["edit_version"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalogue/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Catalogue
+         * @description The published catalogue as a ZIP, laid out like ``app-v2/``.
+         */
+        get: operations["export_catalogue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/costs": {
         parameters: {
             query?: never;
@@ -655,6 +805,41 @@ export interface components {
             /** Fake Ai */
             fake_ai: boolean;
         };
+        /** Backdrop */
+        Backdrop: {
+            /** Id */
+            id: string;
+            /** Name Pl */
+            name_pl: string;
+            /** Hex */
+            hex: string;
+            /** Prompt En */
+            prompt_en: string;
+            /** Note Pl */
+            note_pl?: string | null;
+            /** Plate */
+            plate?: string | null;
+            /** Preview */
+            preview?: string | null;
+            /** Transparent */
+            transparent?: boolean | null;
+            /** Aliases */
+            aliases?: string[] | null;
+            /** Locks */
+            locks?: {
+                [key: string]: string;
+            } | null;
+            /** Camera Defaults */
+            camera_defaults?: {
+                [key: string]: string;
+            } | null;
+            /** Normalize */
+            normalize?: {
+                [key: string]: unknown;
+            } | null;
+        } & {
+            [key: string]: unknown;
+        };
         /** BatchOut */
         BatchOut: {
             /** Id */
@@ -785,10 +970,85 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** Body_put_picture_api_catalogue_draft_pictures_post */
+        Body_put_picture_api_catalogue_draft_pictures_post: {
+            /** File */
+            file: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Area
+             * @enum {string}
+             */
+            area: "materials" | "backdrops" | "scenes" | "meli";
+            /** Entry Id */
+            entry_id: string;
+            /**
+             * Role
+             * @description materials: macro, left …; meli: 1–4 or `new`; else anything
+             */
+            role: string;
+        };
         /** Body_upload_photo_api_uploads_post */
         Body_upload_photo_api_uploads_post: {
             /** File */
             file: string;
+        };
+        /** Catalog */
+        Catalog: {
+            /** Materials */
+            materials: components["schemas"]["Material"][];
+            /** Collections */
+            collections: components["schemas"]["Collection"][];
+            /** Colors */
+            colors: components["schemas"]["Colour"][];
+            /** Backdrops */
+            backdrops: components["schemas"]["Backdrop"][];
+            /** Scenes */
+            scenes: components["schemas"]["Scene"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * CataloguePayload
+         * @description ``CatalogueVersion.payload``
+         */
+        CataloguePayload: {
+            catalog: components["schemas"]["Catalog"];
+            meli: components["schemas"]["MeliPalette"];
+            /** Default Models */
+            default_models: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * CatalogueState
+         * @description What administrators edit: the draft, or the published version while there is none.
+         */
+        CatalogueState: {
+            /**
+             * Revision
+             * @description 0 = no draft yet; send it with every change
+             */
+            revision: number;
+            draft: components["schemas"]["DraftInfo"] | null;
+            /** Published Id */
+            published_id: number;
+            /**
+             * Payload
+             * @description shape: CataloguePayload
+             */
+            payload: {
+                [key: string]: unknown;
+            };
+            /** Files */
+            files: {
+                [key: string]: string;
+            };
+            /** Changes */
+            changes: components["schemas"]["Change"][];
+            /** Problems */
+            problems: components["schemas"]["Problem"][];
         };
         /** CatalogueUsed */
         CatalogueUsed: {
@@ -803,6 +1063,74 @@ export interface components {
             note: string;
             /** Published At */
             published_at: string | null;
+        };
+        /** Change */
+        Change: {
+            /** Area */
+            area: string;
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+            /**
+             * Before
+             * @default
+             */
+            before: string;
+            /**
+             * After
+             * @default
+             */
+            after: string;
+        };
+        /** Collection */
+        Collection: {
+            /** Id */
+            id: string;
+            /** Name Pl */
+            name_pl: string;
+            /** Material */
+            material: string;
+            /** Description Pl */
+            description_pl?: string | null;
+            /** Codes */
+            codes: components["schemas"]["ColourCode"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** Colour */
+        Colour: {
+            /** Id */
+            id: string;
+            /** Name Pl */
+            name_pl: string;
+            /** Hex */
+            hex: string;
+            /** Prompt En */
+            prompt_en: string;
+            /** Fabric */
+            fabric?: boolean | null;
+            /** Covers */
+            covers?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ColourCode */
+        ColourCode: {
+            /** Code */
+            code: string;
+            /** Hex */
+            hex: string;
+            /** Name Pl */
+            name_pl?: string | null;
+            /** Prompt En */
+            prompt_en?: string | null;
+            /** Group */
+            group?: string | null;
+            /** Hex Verified */
+            hex_verified?: boolean | null;
+        } & {
+            [key: string]: unknown;
         };
         /** CostLine */
         CostLine: {
@@ -840,6 +1168,24 @@ export interface components {
             kinds: components["schemas"]["CostLine"][];
             /** Models */
             models: components["schemas"]["CostLine"][];
+        };
+        /** DraftIn */
+        DraftIn: {
+            /** Revision */
+            revision: number;
+            payload: components["schemas"]["CataloguePayload"];
+        };
+        /** DraftInfo */
+        DraftInfo: {
+            /** Author */
+            author: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** From Current */
+            from_current: boolean;
         };
         /** ErrorOut */
         ErrorOut: {
@@ -1001,6 +1347,53 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** Material */
+        Material: {
+            /** Id */
+            id: string;
+            /** Name Pl */
+            name_pl: string;
+            /** Prop Pl */
+            prop_pl: string;
+            /** Finish Pl */
+            finish_pl: string;
+            /** Tex */
+            tex: string;
+            /** Noun En */
+            noun_en: string;
+            /** Texture En */
+            texture_en: string;
+            /** Avoid En */
+            avoid_en?: string[] | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** MeliColour */
+        MeliColour: {
+            /** Id */
+            id: string;
+            /** Name Pl */
+            name_pl: string;
+            /** Hex */
+            hex?: string | null;
+            /** Opacity */
+            opacity?: number | null;
+            /** Finish */
+            finish?: string | null;
+            /** Prompt En */
+            prompt_en?: string | null;
+            /** Group */
+            group?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** MeliPalette */
+        MeliPalette: {
+            /** Colors */
+            colors: components["schemas"]["MeliColour"][];
+        } & {
+            [key: string]: unknown;
+        };
         /** ModelName */
         ModelName: {
             /** Id */
@@ -1063,6 +1456,34 @@ export interface components {
              * @description which colour of a set; empty for a single picture
              */
             color: string;
+        };
+        /**
+         * Problem
+         * @description ``path`` leads to the field: ``materials/2/texture_en``. A warning does not stop publishing.
+         */
+        Problem: {
+            /** Path */
+            path: string;
+            /** Where */
+            where: string;
+            /** Message */
+            message: string;
+            /**
+             * Level
+             * @default error
+             * @enum {string}
+             */
+            level: "error" | "warning";
+        };
+        /** PublishIn */
+        PublishIn: {
+            /** Revision */
+            revision: number;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /** RenderDetails */
         RenderDetails: {
@@ -1203,6 +1624,31 @@ export interface components {
             error: string;
             /** Error Code */
             error_code: string;
+        };
+        /** RestoreIn */
+        RestoreIn: {
+            /**
+             * Current Id
+             * @description the published version the person is looking at
+             */
+            current_id: number;
+        };
+        /** Scene */
+        Scene: {
+            /** Id */
+            id: string;
+            /** Name Pl */
+            name_pl: string;
+            /** Prompt En */
+            prompt_en: string;
+            /** Prop Pl */
+            prop_pl?: string | null;
+            /** Preview */
+            preview?: string | null;
+            /** Photo */
+            photo?: string | null;
+        } & {
+            [key: string]: unknown;
         };
         /** StartIn */
         StartIn: {
@@ -1408,6 +1854,24 @@ export interface components {
             created_at: string;
             /** Last Login At */
             last_login_at: string | null;
+        };
+        /** VersionOut */
+        VersionOut: {
+            /** Id */
+            id: number;
+            /** Author */
+            author: string;
+            /** Note */
+            note: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Current */
+            current: boolean;
+            /** Changes */
+            changes: components["schemas"]["Change"][];
         };
         /** ZipEntry */
         ZipEntry: {
@@ -2003,6 +2467,324 @@ export interface operations {
                 "application/json": components["schemas"]["ZipIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_catalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueState"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    save_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueState"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    discard_draft: {
+        parameters: {
+            query: {
+                revision: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueState"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    put_picture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_put_picture_api_catalogue_draft_pictures_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueState"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    delete_picture: {
+        parameters: {
+            query: {
+                revision: number;
+                area: "materials" | "backdrops" | "scenes" | "meli";
+                entry_id: string;
+                role: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueState"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueState"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_versions: {
+        parameters: {
+            query?: {
+                limit?: number;
+                before?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    restore_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueState"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    edit_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueState"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    export_catalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
