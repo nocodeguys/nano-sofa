@@ -1,8 +1,9 @@
 # How to put the new app on a server with Coolify
 
-For Coolify **version 4.1.0 or newer** (the version is at the bottom left of the dashboard; an
-older one cannot give the worker time to finish a film, so update it first). Plan about two hours. The old site is **not touched** by
-any step except the last one (15), and that one is your choice.
+For Coolify **version 4.1.2 or newer**. Look at the version in your Coolify first and update it if
+it is older: versions before 4.1.2 have known security holes, and versions before 4.1.0 cannot
+give the worker time to finish a film. Plan about two hours. The old site is **not touched** by any
+step except the last one (15), and that one is your choice.
 
 You will create three things in one Coolify project:
 
