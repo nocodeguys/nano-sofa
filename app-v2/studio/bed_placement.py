@@ -81,12 +81,12 @@ def _without_old_edge(photo: Image.Image, mask: Image.Image, size: tuple[int, in
 
 
 def place_bed(photo: Image.Image, bed: Image.Image, room: Image.Image,
-              place: Optional[Place] = None) -> tuple[Image.Image, Image.Image, bool]:
+              place: Optional[Place] = None, max_edge: Optional[int] = None) -> tuple[Image.Image, Image.Image, bool]:
     """The packshot's bed standing in ``room``, whose proportions the frame
     takes. ``place`` is shared by the whole set; without one the bed keeps the
     place it has on its packshot. The bed keeps its shape and shrinks if it would
-    not fit. The frame is as large as the packshot, smaller only if the bed would
-    have to be enlarged noticeably.
+    not fit. The frame is as large as the packshot (at most ``max_edge``), smaller
+    only if the bed would have to be enlarged noticeably.
 
     Returns (the pasted photo, the bed's mask at ≤2K, whether the bed touches
     the packshot's edge and so may have been cut off by it)."""
@@ -99,7 +99,7 @@ def place_bed(photo: Image.Image, bed: Image.Image, room: Image.Image,
     feet = min(place.feet, 1 - margin)
     width = min(place.width * ratio, ratio - 2 * margin, (feet - margin) * bed_w / bed_h)
     centre = min(max(place.centre * ratio, margin + width / 2), ratio - margin - width / 2)
-    height = min(max(photo.size) / max(ratio, 1.0), _MAX_ENLARGE * bed_w / width)
+    height = min(min(max(photo.size), max_edge or max(photo.size)) / max(ratio, 1.0), _MAX_ENLARGE * bed_w / width)
     scale = width * height / bed_w
     frame = (max(1, round(ratio * height)), max(1, round(height)))
     size = (max(1, round(photo.width * scale)), max(1, round(photo.height * scale)))

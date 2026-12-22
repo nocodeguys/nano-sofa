@@ -184,6 +184,31 @@ def test_bad_place_is_refused(client, nb3, place):
     assert r.status_code == 400 and r.json()["error_code"] == "BAD_PLACE" and nb3["bodies"] == []
 
 
+@pytest.mark.parametrize("size,tier,edge", [("1K", "1K", 1200), ("2K", "2K", 1800), ("", "2K", 1800)])
+def test_size_sets_the_tier_and_the_file_in_every_step(client, nb3, size, tier, edge):
+    shot, bed = _box_photo(1800, 1350, (450, 450, 1350, 1125)), (450, 450, 1350, 1125)
+    nb3["reply"] = lambda body: Image.open(io.BytesIO(_box_mask(1800, 1350, bed))).convert("RGB")
+    mask = _post(client, "mask", {"image": shot}, size=size).json()
+    nb3["reply"] = _unchanged
+    scene = _post(client, "background", {"image": shot, "background": _png(2000, 1500, color=ROOM)},
+                  mask_ref=mask["mask_ref"], place="0.5,0.5,0.9", size=size).json()
+    fill = _post(client, "fill", {"image": None}, items="mattress", size=size,
+                 image_ref=scene["image_ref"], mask_ref=scene["mask_ref"]).json()
+    assert [(r["width"], r["height"]) for r in (scene, fill)] == [(edge, edge * 3 // 4)] * 2
+    assert [b["response_format"]["image_size"] for b in nb3["bodies"]] == [tier] * 3
+    assert all(max(_decode(b["input"][1]).size) == edge for b in nb3["bodies"])
+    assert len({r["cost"] for r in (mask, scene, fill)}) == 1
+
+
+def test_smaller_fill_of_a_large_background(client, nb3):
+    """The size was changed between the steps."""
+    Image.new("RGB", (1800, 1350), ROOM).save(nb3["tmp"] / "scene.png")
+    nb3["reply"] = _unchanged
+    r = _post(client, "fill", {"image": None, "mask": _box_mask(1800, 1350, (450, 450, 1350, 1125))},
+              items="mattress", image_ref="scene.png", size="1K").json()
+    assert (r["width"], r["height"]) == (1200, 900)
+
+
 def test_renders_are_not_saved_with_the_slow_png_search(client, nb3, monkeypatch):
     """optimize=True added 6-11 s to every photo."""
     saved = []
