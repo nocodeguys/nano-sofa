@@ -10,7 +10,8 @@ WORKDIR /srv/app-v3/frontend
 COPY app-v3/frontend/package.json app-v3/frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY app-v3/frontend/ ./
-RUN npm run build
+# Only the build: types and tests are checked by app-v3/check, with files that are not here.
+RUN npx vite build
 
 # ---- the server --------------------------------------------------------------
 FROM python:3.12-slim
