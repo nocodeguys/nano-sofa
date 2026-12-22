@@ -27,6 +27,19 @@ fieldset.seg { border: 0; margin: 0; padding: 0; min-width: 0; }
 .danger-btn { background: #8c3f1d; color: #fff; padding: 9px 16px; }
 .primary-btn:disabled, .ghost-btn:disabled, .danger-btn:disabled { opacity: .45; cursor: not-allowed; }
 
+/* top bar on a phone: the menu gets its own row and scrolls sideways */
+@media (max-width: 760px) {
+  :root { --topbar-h: 96px; }
+  .topbar { grid-template-columns: auto minmax(0, 1fr); row-gap: 0; }
+  .topbar-key { min-width: 0; max-width: 100%; }
+  .topbar-key > .keychip { min-width: 0; overflow: hidden; white-space: nowrap; }
+  .topbar-tabs { grid-area: 2 / 1 / auto / -1; justify-self: stretch; }
+  .topbar-tabs a { flex: 1 0 auto; padding-inline: 10px; text-align: center; }
+  .topbar-tabs, .topbar-sub { overflow-x: auto; scrollbar-width: none; }
+  .topbar-sub { justify-content: flex-start; }
+  .topbar-sub > * { flex: none; }
+}
+
 /* top bar: account menu and server note */
 .topbar-key .keychip { cursor: default; }
 .user-menu { position: relative; }

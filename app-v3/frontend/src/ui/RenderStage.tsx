@@ -7,6 +7,7 @@ import { resultOf, thumb } from "@/lib/batch";
 import { dateTime } from "@/lib/format";
 import { isBusy, type RenderPage } from "@/lib/useRenderPage";
 import { ErrorBox, Spinner } from "./bits";
+import { OutputImage } from "./OutputImage";
 import { RenderWaiting } from "./RenderWaiting";
 import { useToast } from "./Toast";
 import "./render.css";
@@ -107,6 +108,6 @@ function Tile({ batch }: { batch: BatchSummary }) {
   if (batch.step_counts.failed) return <span title="nie udało się">!</span>;
   if (batch.step_counts.paused) return <span title="wstrzymane">❚❚</span>;
   if (batch.preview_url?.startsWith("/api/outputs/"))
-    return <img src={thumb(batch.preview_url, 240)} alt="" loading="lazy" />;
+    return <OutputImage src={thumb(batch.preview_url, 240)} alt="" lazy />;
   return <span>{batch.step_counts.done ? "▶" : "–"}</span>;
 }

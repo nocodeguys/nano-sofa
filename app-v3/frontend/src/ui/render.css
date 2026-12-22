@@ -25,6 +25,10 @@
 .ed-meta a:not(.ed-dl) {
   color: inherit;
 }
+/* nothing to download when the file was cleaned up */
+.ed-frame:has(.file-gone) + .ed-meta .ed-dl {
+  display: none;
+}
 .reuse {
   margin-top: 12px;
 }
@@ -88,6 +92,11 @@
   height: 100%;
   object-fit: cover;
   display: block;
+}
+.recent-strip .file-gone {
+  min-height: 0;
+  padding: 2px;
+  font-size: 9px;
 }
 .recent-strip .spin {
   border-color: rgba(226, 221, 208, 0.3);

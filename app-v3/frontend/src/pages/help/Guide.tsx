@@ -86,12 +86,13 @@ export function Guide() {
       <div className="how">
         <ol>
           <li>
-            <b>Najpierw trzy.</b> W Meli Tła użyj „Wypróbuj na 3 zdjęciach”. Zobaczysz efekt za ułamek ceny,
-            zanim zlecisz cały folder.
+            <b>Najpierw trzy.</b> W Meli Batch i Meli Tła jest przycisk „Wypróbuj na 3”. Zobaczysz efekt za
+            ułamek ceny, zanim zlecisz cały folder.
           </li>
           <li>
-            <b>Popraw ustawienia</b> i spróbuj jeszcze raz, jeśli trzeba. Potem zrób resztę — próbne zdjęcia
-            nie są robione ani płacone drugi raz.
+            <b>Potem reszta.</b> Jeśli efekt jest dobry, zleć pozostałe — gotowe zdjęcia nie są robione ani
+            płacone drugi raz. Jeśli zmienisz ustawienia, próbne zdjęcia trzeba zrobić od nowa, żeby cała
+            partia była jednakowa.
           </li>
           <li>
             <b>Akceptuj albo odrzuć.</b> Obejrzyj zdjęcia po kolei i oznacz każde. Oceny widzi cały zespół, a
