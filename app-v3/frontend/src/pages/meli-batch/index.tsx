@@ -88,7 +88,14 @@ export default function MeliBatchPage() {
   };
 
   const mainAction = () => {
-    if (closed) return undefined;
+    if (closed)
+      return waiting.length
+        ? {
+            label: `Nowa partia z pozostałych (${waiting.length})`,
+            onClick: () => run(open.continueWith(waiting.flatMap((i) => (i.upload ? [i.upload] : [])))),
+            disabled: busy,
+          }
+        : undefined;
     if (paused) return { label: "Wznów partię", onClick: () => run(actions.resume()), disabled: busy };
     if (!waiting.length && inWork.length)
       return { label: "Zmieniam kolor…", onClick: () => {}, disabled: true };
@@ -153,16 +160,6 @@ export default function MeliBatchPage() {
       {closed && (
         <div className="ed-err" role="status">
           <strong>Partia anulowana.</strong> Gotowe zdjęcia zostają do pobrania.
-          {waiting.length > 0 && (
-            <button
-              type="button"
-              className="ghost-btn"
-              disabled={busy}
-              onClick={() => run(open.continueWith(waiting.flatMap((i) => (i.upload ? [i.upload] : []))))}
-            >
-              Nowa partia z pozostałych ({waiting.length})
-            </button>
-          )}
         </div>
       )}
       <FormProblem error={error} />
@@ -214,13 +211,15 @@ export default function MeliBatchPage() {
 
       <FormFoot
         lead={
-          paused
-            ? "Partia wstrzymana"
-            : inWork.length
-              ? `Zmieniam kolor… ${items.length - inWork.length - waiting.length}/${items.length - waiting.length}`
-              : withPicture.length
-                ? `Gotowe: ${withPicture.length} z ${items.length}`
-                : "Gotowe do generowania"
+          closed
+            ? `Partia anulowana, gotowe: ${withPicture.length} z ${items.length}`
+            : paused
+              ? "Partia wstrzymana"
+              : inWork.length
+                ? `Zmieniam kolor… ${items.length - inWork.length - waiting.length}/${items.length - waiting.length}`
+                : withPicture.length
+                  ? `Gotowe: ${withPicture.length} z ${items.length}`
+                  : "Gotowe do generowania"
         }
         meta={[
           choice.model?.label,
