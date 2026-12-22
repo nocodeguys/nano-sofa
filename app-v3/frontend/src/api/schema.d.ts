@@ -344,6 +344,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/colour-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Colour Set
+         * @description Render the first colour now and the others from its picture, also with the page closed.
+         */
+        post: operations["create_colour_set"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -645,6 +665,25 @@ export interface components {
             /** File */
             file: string;
         };
+        /** ColourSetIn */
+        ColourSetIn: {
+            /** Kind */
+            kind: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /** Settings */
+            settings?: {
+                [key: string]: unknown;
+            };
+            first: components["schemas"]["JobItemIn"];
+            /** Others */
+            others: components["schemas"]["NextColourIn"][];
+            /** Client Token */
+            client_token?: string | null;
+        };
         /** ErrorOut */
         ErrorOut: {
             /** Error */
@@ -780,6 +819,44 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** NextColourIn */
+        NextColourIn: {
+            /** Action */
+            action: string;
+            /** Fields */
+            fields?: {
+                [key: string]: string;
+            };
+            /** Files */
+            files?: components["schemas"]["FileRef"][];
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Upload Id
+             * @description the photo to show beside the result
+             */
+            upload_id?: string | null;
+            /**
+             * Params
+             * @description free notes of the page, returned as they are
+             */
+            params?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Key
+             * @default render
+             */
+            key: string;
+            /**
+             * From First
+             * @description the form field that gets the picture of the first colour
+             */
+            from_first: string;
         };
         /** PasswordIn */
         PasswordIn: {
@@ -1610,6 +1687,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    create_colour_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ColourSetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"];
                 };
             };
             /** @description Client Error */
