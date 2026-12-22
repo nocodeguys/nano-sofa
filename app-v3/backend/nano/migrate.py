@@ -14,6 +14,7 @@ from alembic import command
 from alembic.config import Config
 
 from nano import catalogue, security
+from nano.as_user import drop_root
 from nano.db import get_engine, session_scope
 from nano.jobs import queue
 from nano.storage import make_folders
@@ -46,4 +47,5 @@ def migrate() -> None:
 
 if __name__ == "__main__":
     logging.basicConfig(level="INFO")
+    drop_root()
     migrate()

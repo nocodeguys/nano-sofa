@@ -5,6 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -12,7 +13,8 @@ APP_ROOT = REPO_ROOT / "app-v3"
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=None, extra="ignore")
+    # An empty variable (`FAKE_AI=` in Coolify) counts as "not set".
+    model_config = SettingsConfigDict(env_file=None, extra="ignore", env_ignore_empty=True)
 
     # postgres://… as Coolify shows it; `sqlalchemy_url` turns it into our driver.
     database_url: str = "postgresql://nano@127.0.0.1:5432/nano"
@@ -54,7 +56,8 @@ class Settings(BaseSettings):
     backup_s3_secret_key: str = ""
     backup_s3_prefix: str = "nano-sofa"
 
-    build_sha: str = "dev"
+    # Coolify gives the running container SOURCE_COMMIT; CI sets BUILD_SHA.
+    build_sha: str = Field("dev", validation_alias=AliasChoices("BUILD_SHA", "SOURCE_COMMIT"))
     log_level: str = "INFO"
 
     @property

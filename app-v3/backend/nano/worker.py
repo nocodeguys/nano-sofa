@@ -10,9 +10,11 @@ import signal
 import sys
 import threading
 
-from nano.api.system import WORKER_SILENT_AFTER
+from nano import storage
+from nano.as_user import drop_root
 from nano.db import session_scope
 from nano.engine.adapter import get_engine
+from nano.health import worker_alive
 from nano.jobs import chores, queue, runner
 from nano.migrate import migrate
 from nano.models import AppState, now
@@ -25,17 +27,13 @@ STOP_WAIT_S = 330
 
 def heartbeat() -> None:
     with session_scope() as session:
-        session.merge(AppState(key="worker", value={"build": get_settings().build_sha[:12]}, updated_at=now()))
-
-
-def is_alive() -> bool:
-    with session_scope() as session:
-        state = session.get(AppState, "worker")
-        return bool(state and state.updated_at > now() - WORKER_SILENT_AFTER)
+        facts = {"build": get_settings().build_sha[:12], "folder": storage.folder_id()}
+        session.merge(AppState(key="worker", value=facts, updated_at=now()))
 
 
 def main() -> None:
     logging.basicConfig(level=get_settings().log_level)
+    drop_root()
     migrate()
     get_engine()
     stop = threading.Event()
@@ -55,5 +53,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     if "--check" in sys.argv:
-        sys.exit(0 if is_alive() else 1)
+        sys.exit(0 if worker_alive() else 1)
     main()

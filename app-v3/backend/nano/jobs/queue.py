@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from collections.abc import Callable
 from functools import lru_cache
 from typing import Any
@@ -70,6 +71,24 @@ def live_ids(session: Session, ids: list[str]) -> set[str]:
         "select workflow_uuid from dbos.workflow_status where workflow_uuid = any(:ids) and status = any(:s)"
     )
     return set(session.scalars(query, {"ids": ids, "s": _LIVE}))
+
+
+def forget_finished(days: int) -> int:
+    """Drop the library's notes about jobs that ended long ago (one row per render
+    and one per minute for ``repair``). The steps themselves stay in our tables."""
+    query = sa.text(
+        "select workflow_uuid from dbos.workflow_status"
+        " where not (status = any(:live)) and updated_at < :before limit 2000"
+    )
+    before = int((time.time() - days * 86400) * 1000)
+    count = 0
+    while True:
+        with get_engine().connect() as connection:
+            ids = list(connection.scalars(query, {"live": _LIVE, "before": before}))
+        if not ids:
+            return count
+        _client().delete_workflows(ids)
+        count += len(ids)
 
 
 def start_worker(run_step: Callable[[str, int], None], every: list[tuple[str, str, Callable[[], None]]]) -> None:
