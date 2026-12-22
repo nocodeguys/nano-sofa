@@ -141,8 +141,13 @@ def list_batches(
     limit: Annotated[int, Query(ge=1, le=100)] = 30,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[BatchSummary]:
-    """Newest first."""
-    query = sa.select(Batch).options(selectinload(Batch.user)).order_by(Batch.created_at.desc(), Batch.id)
+    """Newest first. Photos brought from the old site are only in the history."""
+    query = (
+        sa.select(Batch)
+        .where(~Batch.settings.has_key("imported"))
+        .options(selectinload(Batch.user))
+        .order_by(Batch.created_at.desc(), Batch.id)
+    )
     if kind:
         query = query.where(Batch.kind.in_(kind))
     if mine:

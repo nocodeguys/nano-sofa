@@ -38,13 +38,11 @@ def listing(folder: Path) -> dict[str, tuple[int, int]]:
 def imported(client) -> dict[str, dict]:
     """File name (without its ending) → batch, for everything the import brought."""
     found = {}
-    for kind in ("studio", "lab", "editorial", "video", "retusz", "meli", "meli-scene"):
-        page = client.get("/api/batches", params={"kind": kind, "limit": 50}).json()
-        for row in page:
-            batch = client.get(f"/api/batches/{row['id']}").json()
-            if batch["settings"].get("imported"):
-                result = batch["items"][0]["steps"][0]["result"]
-                found[Path(result.get("image_url") or result["video_url"]).stem] = batch
+    for row in client.get("/api/history", params={"limit": 100}).json()["renders"]:
+        if row["imported"]:
+            batch = client.get(f"/api/batches/{row['batch_id']}").json()
+            result = batch["items"][0]["steps"][0]["result"]
+            found[Path(result.get("image_url") or result["video_url"]).stem] = batch
     return found
 
 
@@ -88,6 +86,8 @@ def test_everything_arrives_once_with_its_facts(client, old, capsys):
             assert step["cost"] == pytest.approx(made[page]["cost"], abs=1e-4), page
             assert abs(int(Path(url).name[:10]) - _stamp(batch["created_at"])) <= 2, page
     assert len(found) == len(pages) + 1  # and the photo nobody knows anything about
+    recent = {row["id"] for row in client.get("/api/batches", params={"limit": 100}).json()}
+    assert not recent & {batch["id"] for batch in found.values()}  # old photos stay out of the pages' own lists
     studio = found[Path(made["studio"]["image_url"]).stem]
     assert studio["title"] == "Sofa Luna" and studio["items"][0]["upload"]  # with its product photo
     assert studio["settings"]["material"] and studio["items"][0]["steps"][0]["fields"]["mat"] == "boucle"

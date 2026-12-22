@@ -37,7 +37,7 @@ export function Guide() {
             dla modelu jedno konkretne zdanie.
           </li>
           <li>
-            <b>Naciśnij przycisk na dole formularza.</b> Obok niego widać przewidywany koszt.
+            <b>Naciśnij duży przycisk przy podglądzie.</b> Obok niego widać przewidywany koszt.
           </li>
           <li>
             <b>Obejrzyj i pobierz wynik.</b> Każde zdjęcie zostaje też w <Link to="/history">Historii</Link>.
