@@ -1,4 +1,6 @@
 /* Reading dropped folders. */
+import { plural } from "./format";
+
 const IMAGE = /\.(jpe?g|png|webp)$/i;
 
 function entryFiles(entry: FileSystemEntry): Promise<File[]> {
@@ -35,8 +37,19 @@ export function photosOnly(files: File[]): File[] {
     .sort((a, b) => a.name.localeCompare(b.name, "pl", { numeric: true }));
 }
 
-export async function droppedPhotos(data: DataTransfer): Promise<File[]> {
+/** What to tell about the files that `photosOnly` leaves out; "" = nothing. HEIC from a phone is one of them. */
+export function skippedNote(files: File[]): string {
+  const visible = files.filter((f) => !f.name.startsWith("."));
+  const photos = photosOnly(files).length;
+  if (!photos) return "Nie ma tu zdjęć JPG, PNG ani WEBP.";
+  const skipped = visible.length - photos;
+  return skipped
+    ? `Pominięto ${plural(skipped, "plik", "pliki", "plików")} — działają tylko JPG, PNG i WEBP.`
+    : "";
+}
+
+/** Everything that was dropped, also from inside folders. */
+export async function droppedFiles(data: DataTransfer): Promise<File[]> {
   const entries = [...data.items].map((i) => i.webkitGetAsEntry?.()).filter((e): e is FileSystemEntry => !!e);
-  const files = entries.length ? (await Promise.all(entries.map(entryFiles))).flat() : [...data.files];
-  return photosOnly(files);
+  return entries.length ? (await Promise.all(entries.map(entryFiles))).flat() : [...data.files];
 }

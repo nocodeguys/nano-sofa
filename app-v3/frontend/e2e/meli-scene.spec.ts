@@ -91,8 +91,10 @@ test("a folder: masks on three, the rest, a background, one redo, four accepted,
 test("one photo fails with its reason, the others finish", async ({ app }) => {
   await app.goto("/meli-scene");
   const bad = "b2 [[fail:SAFETY_NO_IMAGE]].png";
-  await files(app).setInputFiles(await photos(app, ["b1.png", bad, "b3.png"]));
+  const heic = { name: "z telefonu.heic", mimeType: "image/heic", buffer: Buffer.from("x") };
+  await files(app).setInputFiles([...(await photos(app, ["b1.png", bad, "b3.png"])), heic]);
   await expect(tiles(app)).toHaveCount(3);
+  await expect(app.getByText("Pominięto 1 plik — działają tylko JPG, PNG i WEBP.")).toBeVisible();
   await step(app, "Zdjęcia i maski")
     .getByRole("button", { name: /Zaznacz maski/ })
     .click();

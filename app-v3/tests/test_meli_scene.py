@@ -10,81 +10,7 @@ import pytest
 from PIL import Image, ImageDraw
 
 from conftest import bed_photo
-
-URL = "/api/meli-scene"
-
-
-def room_photo() -> bytes:
-    image = Image.new("RGB", (900, 600), (214, 220, 212))
-    ImageDraw.Draw(image).rectangle((0, 430, 900, 600), fill=(176, 142, 104))
-    return _jpg(image)
-
-
-def _jpg(image: Image.Image) -> bytes:
-    buffer = io.BytesIO()
-    image.save(buffer, "JPEG", quality=92)
-    return buffer.getvalue()
-
-
-class Scene:
-    """One batch and what a person does with it."""
-
-    def __init__(self, client, upload, run_jobs, names, **settings):
-        self.client, self.upload, self.jobs = client, upload, run_jobs
-        token = uuid4().hex
-        for number, name in enumerate(names):
-            photo = {"upload_id": upload(name)["id"], "name": name}
-            if number == 0:
-                body = {"title": "Łóżka", "settings": settings, "client_token": token, "photo": photo}
-                self.batch = self._ok(client.post(URL, json=body))
-                self.url = f"{URL}/{self.batch['id']}"
-            else:
-                self._ok(client.post(f"{self.url}/photos", json=photo))
-        self.get()
-
-    @staticmethod
-    def _ok(answer):
-        assert answer.status_code < 300, answer.text
-        return answer.json()
-
-    def get(self):
-        self.batch = self._ok(self.client.get(f"/api/batches/{self.batch['id']}"))
-        return self.batch
-
-    def plan(self):
-        return self._ok(self.client.get(f"{self.url}/plan"))
-
-    def set(self, **settings):
-        self._ok(self.client.patch(f"/api/batches/{self.batch['id']}", json={"settings": settings}))
-
-    def try_run(self, stage, **more):
-        return self.client.post(f"{self.url}/run", json={"stage": stage, **more})
-
-    def order(self, stage, **more):
-        self._ok(self.try_run(stage, **more))
-        return self.get()
-
-    def make(self, stage, **more):
-        self.order(stage, **more)
-        self.jobs()
-        return self.get()
-
-    def item(self, number):
-        return self.batch["items"][number]
-
-    def step(self, number, key):
-        """The step that counts now."""
-        return next((s for s in reversed(self.item(number)["steps"]) if s["key"] == key and not s["superseded"]), None)
-
-    def states(self, key):
-        return [(self.step(n, key) or {"status": ""})["status"] for n in range(len(self.batch["items"]))]
-
-    def patch_item(self, number, **body):
-        self._ok(self.client.patch(f"/api/batches/{self.batch['id']}/items/{self.item(number)['id']}", json=body))
-        self.get()
-
-    def ids(self, *numbers):
-        return [self.item(n)["id"] for n in numbers]
+from scene_batch import URL, Scene, jpg, room_photo
 
 
 @pytest.fixture
@@ -266,7 +192,7 @@ def test_every_bed_of_the_batch_fits(client, upload, scene, room):
     s = scene(["1.jpg"], background=room)
     tall = Image.new("RGB", (600, 900), (238, 234, 226))
     ImageDraw.Draw(tall).rectangle((180, 60, 420, 860), fill=(150, 110, 70))
-    photo = upload("piętrowe.jpg", _jpg(tall))
+    photo = upload("piętrowe.jpg", jpg(tall))
     client.post(f"{s.url}/photos", json={"upload_id": photo["id"]})
     s.make("mask", item_ids=[s.get()["items"][0]["id"]])
     wide = s.plan()["place"]["width"]
@@ -288,7 +214,7 @@ def test_the_place_is_read_from_a_pattern_photo(scene, room, upload):
     assert plan["pattern_status"] == "done" and plan["place"]["feet"] == pytest.approx(0.78, abs=0.01)
     assert plan["place"]["centre"] == pytest.approx(0.5, abs=0.01)
     assert s.get()["items"][0]["steps"][-1]["key"] == "pattern" and s.states("mask") == ["done", "done"]
-    s.set(pattern=upload("pusty pokój.jpg", _jpg(Image.new("RGB", (600, 400), (230, 230, 230)))))
+    s.set(pattern=upload("pusty pokój.jpg", jpg(Image.new("RGB", (600, 400), (230, 230, 230)))))
     s._ok(s.client.post(f"{s.url}/pattern"))
     s.jobs()
     plan = s.plan()
@@ -301,12 +227,12 @@ def test_an_own_mask_counts_like_a_made_one(scene, room, upload):
     s.make("mask")
     s.make("background")
     mask = Image.new("L", (800, 600), 0)
-    empty = upload("pusta.png", _jpg(mask))
+    empty = upload("pusta.png", jpg(mask))
     url = f"{s.url}/items/{s.ids(0)[0]}/mask"
     refused = s.client.post(url, json={"upload_id": empty["id"]})
     assert refused.status_code == 409 and "Maska jest pusta" in refused.json()["error"]
     ImageDraw.Draw(mask).rectangle((200, 240, 600, 470), fill=255)
-    own = upload("moja maska.png", _jpg(mask))
+    own = upload("moja maska.png", jpg(mask))
     s._ok(s.client.post(url, json={"upload_id": own["id"]}))
     s.get()
     assert s.step(0, "mask")["result"]["mask_url"] == own["url"] and s.step(0, "mask")["cost"] == 0
@@ -408,3 +334,9 @@ def test_other_batches_are_not_scenes(client, upload):
     batch = client.post("/api/jobs", json={"kind": "studio", "items": [item]}).json()
     assert client.post(f"{URL}/{batch['id']}/run", json={"stage": "mask"}).status_code == 404
     client.post(f"/api/batches/{batch['id']}/cancel")
+
+
+def test_waiting_photos_show_in_the_state_of_the_server(client, scene):
+    before = client.get("/api/system").json()["jobs_waiting"]
+    scene(("1.jpg", "2.jpg")).order("mask")
+    assert client.get("/api/system").json()["jobs_waiting"] == before + 2

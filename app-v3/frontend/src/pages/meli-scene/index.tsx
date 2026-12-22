@@ -4,10 +4,11 @@ import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import { useAppConfig } from "@/api/hooks";
 import type { Item } from "@/api/types";
-import { droppedPhotos } from "@/lib/files";
+import { droppedFiles, photosOnly, skippedNote } from "@/lib/files";
 import { plural } from "@/lib/format";
 import { useStored } from "@/lib/useStored";
 import { Choice, ErrorBox, PageIntro, Section, Spinner } from "@/ui/bits";
+import { useToast } from "@/ui/Toast";
 import { FormFoot, Workspace } from "@/ui/Workspace";
 import { BackgroundSection } from "./BackgroundSection";
 import { Batches } from "./Batches";
@@ -84,6 +85,7 @@ function Intro({ model }: { model: SceneModel | undefined }) {
 
 /** The pictures on the left; a folder can be dropped anywhere on them. */
 function Stage({ onFiles, children }: { onFiles: ChoosePhotos; children: ReactNode }) {
+  const toast = useToast();
   return (
     <section
       className="stage-canvas mb-stage"
@@ -91,8 +93,11 @@ function Stage({ onFiles, children }: { onFiles: ChoosePhotos; children: ReactNo
       onDragOver={(e) => e.preventDefault()}
       onDrop={async (e) => {
         e.preventDefault();
-        const files = await droppedPhotos(e.dataTransfer);
-        if (files.length) onFiles(files);
+        const files = await droppedFiles(e.dataTransfer);
+        const note = skippedNote(files);
+        if (note) toast(note, "error");
+        const photos = photosOnly(files);
+        if (photos.length) onFiles(photos);
       }}
     >
       {children}
