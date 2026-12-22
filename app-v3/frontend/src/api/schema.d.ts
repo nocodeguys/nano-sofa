@@ -286,6 +286,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Costs */
+        get: operations["get_costs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app-config": {
         parameters: {
             query?: never;
@@ -344,6 +361,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List History
+         * @description Finished renders, newest first.
+         */
+        get: operations["list_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/history/filters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** History Filters */
+        get: operations["history_filters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/history/{step_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Render */
+        get: operations["get_render"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -370,6 +441,23 @@ export interface paths {
         };
         /** System Status */
         get: operations["system_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/traces/{generation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Trace */
+        get: operations["get_trace"];
         put?: never;
         post?: never;
         delete?: never;
@@ -645,6 +733,57 @@ export interface components {
             /** File */
             file: string;
         };
+        /** CatalogueUsed */
+        CatalogueUsed: {
+            /** Id */
+            id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published" | "test";
+            /** Note */
+            note: string;
+            /** Published At */
+            published_at: string | null;
+        };
+        /** CostLine */
+        CostLine: {
+            /**
+             * Key
+             * @description day (2026-12-22), month (2026-12), user id, kind or model id
+             */
+            key: string;
+            /** Label */
+            label: string;
+            /** Cost */
+            cost: number;
+            /** Renders */
+            renders: number;
+            /** Failed */
+            failed: number;
+        };
+        /**
+         * CostReport
+         * @description USD. Every paid render counts, also the ones that were made again later.
+         */
+        CostReport: {
+            total: components["schemas"]["CostLine"];
+            /**
+             * Periods
+             * @description oldest first; only days or months with renders
+             */
+            periods: components["schemas"]["CostLine"][];
+            /**
+             * People
+             * @description like kinds and models: the most expensive first
+             */
+            people: components["schemas"]["CostLine"][];
+            /** Kinds */
+            kinds: components["schemas"]["CostLine"][];
+            /** Models */
+            models: components["schemas"]["CostLine"][];
+        };
         /** ErrorOut */
         ErrorOut: {
             /** Error */
@@ -670,6 +809,30 @@ export interface components {
             ok: boolean;
             /** Build */
             build: string;
+        };
+        /**
+         * HistoryFilters
+         * @description What the filters above the list offer.
+         */
+        HistoryFilters: {
+            /** People */
+            people: components["schemas"]["PersonOut"][];
+            /** Kinds */
+            kinds: string[];
+            /** Models */
+            models: components["schemas"]["ModelName"][];
+        };
+        /** HistoryPage */
+        HistoryPage: {
+            /** Renders */
+            renders: components["schemas"]["RenderOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /**
+             * Total
+             * @description how many match; only on the first page
+             */
+            total: number | null;
         };
         /** ItemOut */
         ItemOut: {
@@ -781,12 +944,194 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** ModelName */
+        ModelName: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+        };
         /** PasswordIn */
         PasswordIn: {
             /** Current */
             current: string;
             /** New */
             new: string;
+        };
+        /** PersonOut */
+        PersonOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /** PictureOut */
+        PictureOut: {
+            /** Url */
+            url: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "image" | "video" | "mask";
+            /**
+             * Missing
+             * @description the file was cleaned up: show a note, not a broken picture
+             */
+            missing: boolean;
+            /** Generation Id */
+            generation_id: string;
+            /**
+             * Has Trace
+             * @description GET /api/traces/{generation_id} knows the exact prompt
+             */
+            has_trace: boolean;
+            /**
+             * Color
+             * @description which colour of a set; empty for a single picture
+             */
+            color: string;
+        };
+        /** RenderDetails */
+        RenderDetails: {
+            /** Id */
+            id: string;
+            /** Batch Id */
+            batch_id: string;
+            /** Item Id */
+            item_id: string;
+            /** Kind */
+            kind: string;
+            /** Action */
+            action: string;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Batch Title */
+            batch_title: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "done" | "failed";
+            /** Superseded */
+            superseded: boolean;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "" | "accepted" | "rejected";
+            /** Imported */
+            imported: boolean;
+            /** User Name */
+            user_name: string;
+            /** Model */
+            model: string;
+            /** Model Label */
+            model_label: string;
+            /** Cost */
+            cost: number;
+            /**
+             * Finished At
+             * Format: date-time
+             */
+            finished_at: string;
+            /** Elapsed S */
+            elapsed_s: number | null;
+            /** Pictures */
+            pictures: components["schemas"]["PictureOut"][];
+            /** Error */
+            error: string;
+            /** Error Code */
+            error_code: string;
+            /** Fields */
+            fields: {
+                [key: string]: unknown;
+            };
+            /** Settings */
+            settings: {
+                [key: string]: unknown;
+            };
+            /**
+             * Result
+             * @description plain facts of the engine's answer: resolution, format, quality …
+             */
+            result: {
+                [key: string]: unknown;
+            };
+            /** Files */
+            files: components["schemas"]["UsedFile"][];
+            source: components["schemas"]["UploadOut"] | null;
+            /** Attempts */
+            attempts: number;
+            /**
+             * Queued At
+             * Format: date-time
+             */
+            queued_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Error Detail */
+            error_detail: string;
+            catalogue: components["schemas"]["CatalogueUsed"] | null;
+        };
+        /**
+         * RenderOut
+         * @description One finished render (a step of a batch).
+         */
+        RenderOut: {
+            /** Id */
+            id: string;
+            /** Batch Id */
+            batch_id: string;
+            /** Item Id */
+            item_id: string;
+            /** Kind */
+            kind: string;
+            /** Action */
+            action: string;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Batch Title */
+            batch_title: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "done" | "failed";
+            /** Superseded */
+            superseded: boolean;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "" | "accepted" | "rejected";
+            /** Imported */
+            imported: boolean;
+            /** User Name */
+            user_name: string;
+            /** Model */
+            model: string;
+            /** Model Label */
+            model_label: string;
+            /** Cost */
+            cost: number;
+            /**
+             * Finished At
+             * Format: date-time
+             */
+            finished_at: string;
+            /** Elapsed S */
+            elapsed_s: number | null;
+            /** Pictures */
+            pictures: components["schemas"]["PictureOut"][];
+            /** Error */
+            error: string;
+            /** Error Code */
+            error_code: string;
         };
         /**
          * StepOut
@@ -874,6 +1219,45 @@ export interface components {
             /** Fake Ai */
             fake_ai: boolean;
         };
+        /**
+         * TraceOut
+         * @description The engine's own record of one generation: exactly what the model was sent.
+         */
+        TraceOut: {
+            /** Generation Id */
+            generation_id: string;
+            /** Prompt */
+            prompt: string;
+            /** Prompt Sha256 */
+            prompt_sha256: string;
+            /** System Instruction Sha256 */
+            system_instruction_sha256: string;
+            /** Setup Fingerprint */
+            setup_fingerprint: string;
+            /** Model */
+            model: string;
+            /** Resolution */
+            resolution: string;
+            /** Aspect Ratio */
+            aspect_ratio: string;
+            /** References */
+            references: components["schemas"]["TraceReference"][];
+        };
+        /** TraceReference */
+        TraceReference: {
+            /** Slot */
+            slot: number;
+            /** Role */
+            role: string;
+            /** Filename */
+            filename: string;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /** Sha256 */
+            sha256: string;
+        };
         /** UploadOut */
         UploadOut: {
             /** Id */
@@ -890,6 +1274,17 @@ export interface components {
             url: string;
             /** Thumb Url */
             thumb_url: string;
+        };
+        /** UsedFile */
+        UsedFile: {
+            /** Field */
+            field: string;
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+            /** Missing */
+            missing: boolean;
         };
         /** UserOut */
         UserOut: {
@@ -1527,6 +1922,41 @@ export interface operations {
             };
         };
     };
+    get_costs: {
+        parameters: {
+            query?: {
+                first_day?: string | null;
+                last_day?: string | null;
+                by?: "day" | "month";
+                kind?: string;
+                user?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostReport"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     app_config: {
         parameters: {
             query?: {
@@ -1623,6 +2053,109 @@ export interface operations {
             };
         };
     };
+    list_history: {
+        parameters: {
+            query?: {
+                state?: "all" | "accepted" | "failed";
+                kind?: string[] | null;
+                user?: number | null;
+                model?: string;
+                /** @description words in the name of the photo or the batch */
+                q?: string;
+                first_day?: string | null;
+                last_day?: string | null;
+                /** @description also the black and white masks */
+                masks?: boolean;
+                /** @description next_cursor of the page before */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryPage"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    history_filters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryFilters"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_render: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenderDetails"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     healthz: {
         parameters: {
             query?: never;
@@ -1668,6 +2201,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemStatus"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_trace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                generation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraceOut"];
                 };
             };
             /** @description Client Error */

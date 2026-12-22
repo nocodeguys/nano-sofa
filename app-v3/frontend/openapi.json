@@ -864,6 +864,113 @@
     }
    }
   },
+  "/api/costs": {
+   "get": {
+    "tags": [
+     "history"
+    ],
+    "summary": "Get Costs",
+    "operationId": "get_costs",
+    "parameters": [
+     {
+      "name": "first_day",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "First Day"
+      }
+     },
+     {
+      "name": "last_day",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Last Day"
+      }
+     },
+     {
+      "name": "by",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "day",
+        "month"
+       ],
+       "type": "string",
+       "default": "day",
+       "title": "By"
+      }
+     },
+     {
+      "name": "kind",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Kind"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "User"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CostReport"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
   "/api/app-config": {
    "get": {
     "tags": [
@@ -1015,6 +1122,257 @@
     }
    }
   },
+  "/api/history": {
+   "get": {
+    "tags": [
+     "history"
+    ],
+    "summary": "List History",
+    "description": "Finished renders, newest first.",
+    "operationId": "list_history",
+    "parameters": [
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "all",
+        "accepted",
+        "failed"
+       ],
+       "type": "string",
+       "default": "all",
+       "title": "State"
+      }
+     },
+     {
+      "name": "kind",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Kind"
+      }
+     },
+     {
+      "name": "user",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "User"
+      }
+     },
+     {
+      "name": "model",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Model"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "maxLength": 200,
+       "description": "words in the name of the photo or the batch",
+       "default": "",
+       "title": "Q"
+      },
+      "description": "words in the name of the photo or the batch"
+     },
+     {
+      "name": "first_day",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "First Day"
+      }
+     },
+     {
+      "name": "last_day",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Last Day"
+      }
+     },
+     {
+      "name": "masks",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "description": "also the black and white masks",
+       "default": false,
+       "title": "Masks"
+      },
+      "description": "also the black and white masks"
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "maxLength": 100,
+       "description": "next_cursor of the page before",
+       "default": "",
+       "title": "Cursor"
+      },
+      "description": "next_cursor of the page before"
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 60,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HistoryPage"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/history/filters": {
+   "get": {
+    "tags": [
+     "history"
+    ],
+    "summary": "History Filters",
+    "operationId": "history_filters",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HistoryFilters"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Client Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/history/{step_id}": {
+   "get": {
+    "tags": [
+     "history"
+    ],
+    "summary": "Get Render",
+    "operationId": "get_render",
+    "parameters": [
+     {
+      "name": "step_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Step Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RenderDetails"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
   "/healthz": {
    "get": {
     "tags": [
@@ -1073,6 +1431,49 @@
         }
        }
       }
+     }
+    }
+   }
+  },
+  "/api/traces/{generation_id}": {
+   "get": {
+    "tags": [
+     "history"
+    ],
+    "summary": "Get Trace",
+    "operationId": "get_trace",
+    "parameters": [
+     {
+      "name": "generation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Generation Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TraceOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
      }
     }
    }
@@ -1688,6 +2089,128 @@
     ],
     "title": "Body_upload_photo_api_uploads_post"
    },
+   "CatalogueUsed": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "draft",
+       "published",
+       "test"
+      ],
+      "title": "Status"
+     },
+     "note": {
+      "type": "string",
+      "title": "Note"
+     },
+     "published_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Published At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "status",
+     "note",
+     "published_at"
+    ],
+    "title": "CatalogueUsed"
+   },
+   "CostLine": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key",
+      "description": "day (2026-12-22), month (2026-12), user id, kind or model id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "cost": {
+      "type": "number",
+      "title": "Cost"
+     },
+     "renders": {
+      "type": "integer",
+      "title": "Renders"
+     },
+     "failed": {
+      "type": "integer",
+      "title": "Failed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "label",
+     "cost",
+     "renders",
+     "failed"
+    ],
+    "title": "CostLine"
+   },
+   "CostReport": {
+    "properties": {
+     "total": {
+      "$ref": "#/components/schemas/CostLine"
+     },
+     "periods": {
+      "items": {
+       "$ref": "#/components/schemas/CostLine"
+      },
+      "type": "array",
+      "title": "Periods",
+      "description": "oldest first; only days or months with renders"
+     },
+     "people": {
+      "items": {
+       "$ref": "#/components/schemas/CostLine"
+      },
+      "type": "array",
+      "title": "People",
+      "description": "like kinds and models: the most expensive first"
+     },
+     "kinds": {
+      "items": {
+       "$ref": "#/components/schemas/CostLine"
+      },
+      "type": "array",
+      "title": "Kinds"
+     },
+     "models": {
+      "items": {
+       "$ref": "#/components/schemas/CostLine"
+      },
+      "type": "array",
+      "title": "Models"
+     }
+    },
+    "type": "object",
+    "required": [
+     "total",
+     "periods",
+     "people",
+     "kinds",
+     "models"
+    ],
+    "title": "CostReport",
+    "description": "USD. Every paid render counts, also the ones that were made again later."
+   },
    "ErrorOut": {
     "properties": {
      "error": {
@@ -1759,6 +2282,80 @@
      "build"
     ],
     "title": "Health"
+   },
+   "HistoryFilters": {
+    "properties": {
+     "people": {
+      "items": {
+       "$ref": "#/components/schemas/PersonOut"
+      },
+      "type": "array",
+      "title": "People"
+     },
+     "kinds": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Kinds"
+     },
+     "models": {
+      "items": {
+       "$ref": "#/components/schemas/ModelName"
+      },
+      "type": "array",
+      "title": "Models"
+     }
+    },
+    "type": "object",
+    "required": [
+     "people",
+     "kinds",
+     "models"
+    ],
+    "title": "HistoryFilters",
+    "description": "What the filters above the list offer."
+   },
+   "HistoryPage": {
+    "properties": {
+     "renders": {
+      "items": {
+       "$ref": "#/components/schemas/RenderOut"
+      },
+      "type": "array",
+      "title": "Renders"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total",
+      "description": "how many match; only on the first page"
+     }
+    },
+    "type": "object",
+    "required": [
+     "renders",
+     "next_cursor",
+     "total"
+    ],
+    "title": "HistoryPage"
    },
    "ItemOut": {
     "properties": {
@@ -2010,6 +2607,24 @@
     ],
     "title": "LoginIn"
    },
+   "ModelName": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "label"
+    ],
+    "title": "ModelName"
+   },
    "PasswordIn": {
     "properties": {
      "current": {
@@ -2027,6 +2642,415 @@
      "new"
     ],
     "title": "PasswordIn"
+   },
+   "PersonOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name"
+    ],
+    "title": "PersonOut"
+   },
+   "PictureOut": {
+    "properties": {
+     "url": {
+      "type": "string",
+      "title": "Url"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "image",
+       "video",
+       "mask"
+      ],
+      "title": "Type"
+     },
+     "missing": {
+      "type": "boolean",
+      "title": "Missing",
+      "description": "the file was cleaned up: show a note, not a broken picture"
+     },
+     "generation_id": {
+      "type": "string",
+      "title": "Generation Id"
+     },
+     "has_trace": {
+      "type": "boolean",
+      "title": "Has Trace",
+      "description": "GET /api/traces/{generation_id} knows the exact prompt"
+     },
+     "color": {
+      "type": "string",
+      "title": "Color",
+      "description": "which colour of a set; empty for a single picture"
+     }
+    },
+    "type": "object",
+    "required": [
+     "url",
+     "type",
+     "missing",
+     "generation_id",
+     "has_trace",
+     "color"
+    ],
+    "title": "PictureOut"
+   },
+   "RenderDetails": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "batch_id": {
+      "type": "string",
+      "title": "Batch Id"
+     },
+     "item_id": {
+      "type": "string",
+      "title": "Item Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "action": {
+      "type": "string",
+      "title": "Action"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "batch_title": {
+      "type": "string",
+      "title": "Batch Title"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "done",
+       "failed"
+      ],
+      "title": "Status"
+     },
+     "superseded": {
+      "type": "boolean",
+      "title": "Superseded"
+     },
+     "verdict": {
+      "type": "string",
+      "enum": [
+       "",
+       "accepted",
+       "rejected"
+      ],
+      "title": "Verdict"
+     },
+     "imported": {
+      "type": "boolean",
+      "title": "Imported"
+     },
+     "user_name": {
+      "type": "string",
+      "title": "User Name"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "model_label": {
+      "type": "string",
+      "title": "Model Label"
+     },
+     "cost": {
+      "type": "number",
+      "title": "Cost"
+     },
+     "finished_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Finished At"
+     },
+     "elapsed_s": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Elapsed S"
+     },
+     "pictures": {
+      "items": {
+       "$ref": "#/components/schemas/PictureOut"
+      },
+      "type": "array",
+      "title": "Pictures"
+     },
+     "error": {
+      "type": "string",
+      "title": "Error"
+     },
+     "error_code": {
+      "type": "string",
+      "title": "Error Code"
+     },
+     "fields": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Fields"
+     },
+     "settings": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Settings"
+     },
+     "result": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Result",
+      "description": "plain facts of the engine's answer: resolution, format, quality …"
+     },
+     "files": {
+      "items": {
+       "$ref": "#/components/schemas/UsedFile"
+      },
+      "type": "array",
+      "title": "Files"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/UploadOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "attempts": {
+      "type": "integer",
+      "title": "Attempts"
+     },
+     "queued_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Queued At"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "error_detail": {
+      "type": "string",
+      "title": "Error Detail"
+     },
+     "catalogue": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CatalogueUsed"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "batch_id",
+     "item_id",
+     "kind",
+     "action",
+     "label",
+     "name",
+     "batch_title",
+     "status",
+     "superseded",
+     "verdict",
+     "imported",
+     "user_name",
+     "model",
+     "model_label",
+     "cost",
+     "finished_at",
+     "elapsed_s",
+     "pictures",
+     "error",
+     "error_code",
+     "fields",
+     "settings",
+     "result",
+     "files",
+     "source",
+     "attempts",
+     "queued_at",
+     "started_at",
+     "error_detail",
+     "catalogue"
+    ],
+    "title": "RenderDetails"
+   },
+   "RenderOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "batch_id": {
+      "type": "string",
+      "title": "Batch Id"
+     },
+     "item_id": {
+      "type": "string",
+      "title": "Item Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "action": {
+      "type": "string",
+      "title": "Action"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "batch_title": {
+      "type": "string",
+      "title": "Batch Title"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "done",
+       "failed"
+      ],
+      "title": "Status"
+     },
+     "superseded": {
+      "type": "boolean",
+      "title": "Superseded"
+     },
+     "verdict": {
+      "type": "string",
+      "enum": [
+       "",
+       "accepted",
+       "rejected"
+      ],
+      "title": "Verdict"
+     },
+     "imported": {
+      "type": "boolean",
+      "title": "Imported"
+     },
+     "user_name": {
+      "type": "string",
+      "title": "User Name"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "model_label": {
+      "type": "string",
+      "title": "Model Label"
+     },
+     "cost": {
+      "type": "number",
+      "title": "Cost"
+     },
+     "finished_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Finished At"
+     },
+     "elapsed_s": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Elapsed S"
+     },
+     "pictures": {
+      "items": {
+       "$ref": "#/components/schemas/PictureOut"
+      },
+      "type": "array",
+      "title": "Pictures"
+     },
+     "error": {
+      "type": "string",
+      "title": "Error"
+     },
+     "error_code": {
+      "type": "string",
+      "title": "Error Code"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "batch_id",
+     "item_id",
+     "kind",
+     "action",
+     "label",
+     "name",
+     "batch_title",
+     "status",
+     "superseded",
+     "verdict",
+     "imported",
+     "user_name",
+     "model",
+     "model_label",
+     "cost",
+     "finished_at",
+     "elapsed_s",
+     "pictures",
+     "error",
+     "error_code"
+    ],
+    "title": "RenderOut",
+    "description": "One finished render (a step of a batch)."
    },
    "StepOut": {
     "properties": {
@@ -2246,6 +3270,101 @@
     ],
     "title": "SystemStatus"
    },
+   "TraceOut": {
+    "properties": {
+     "generation_id": {
+      "type": "string",
+      "title": "Generation Id"
+     },
+     "prompt": {
+      "type": "string",
+      "title": "Prompt"
+     },
+     "prompt_sha256": {
+      "type": "string",
+      "title": "Prompt Sha256"
+     },
+     "system_instruction_sha256": {
+      "type": "string",
+      "title": "System Instruction Sha256"
+     },
+     "setup_fingerprint": {
+      "type": "string",
+      "title": "Setup Fingerprint"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "resolution": {
+      "type": "string",
+      "title": "Resolution"
+     },
+     "aspect_ratio": {
+      "type": "string",
+      "title": "Aspect Ratio"
+     },
+     "references": {
+      "items": {
+       "$ref": "#/components/schemas/TraceReference"
+      },
+      "type": "array",
+      "title": "References"
+     }
+    },
+    "type": "object",
+    "required": [
+     "generation_id",
+     "prompt",
+     "prompt_sha256",
+     "system_instruction_sha256",
+     "setup_fingerprint",
+     "model",
+     "resolution",
+     "aspect_ratio",
+     "references"
+    ],
+    "title": "TraceOut",
+    "description": "The engine's own record of one generation: exactly what the model was sent."
+   },
+   "TraceReference": {
+    "properties": {
+     "slot": {
+      "type": "integer",
+      "title": "Slot"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "filename": {
+      "type": "string",
+      "title": "Filename"
+     },
+     "width": {
+      "type": "integer",
+      "title": "Width"
+     },
+     "height": {
+      "type": "integer",
+      "title": "Height"
+     },
+     "sha256": {
+      "type": "string",
+      "title": "Sha256"
+     }
+    },
+    "type": "object",
+    "required": [
+     "slot",
+     "role",
+     "filename",
+     "width",
+     "height",
+     "sha256"
+    ],
+    "title": "TraceReference"
+   },
    "UploadOut": {
     "properties": {
      "id": {
@@ -2288,6 +3407,34 @@
      "thumb_url"
     ],
     "title": "UploadOut"
+   },
+   "UsedFile": {
+    "properties": {
+     "field": {
+      "type": "string",
+      "title": "Field"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url"
+     },
+     "missing": {
+      "type": "boolean",
+      "title": "Missing"
+     }
+    },
+    "type": "object",
+    "required": [
+     "field",
+     "name",
+     "url",
+     "missing"
+    ],
+    "title": "UsedFile"
    },
    "UserOut": {
     "properties": {
