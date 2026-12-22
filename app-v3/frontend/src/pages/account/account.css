@@ -1,4 +1,5 @@
-/* Konto i zespół. The cards, fields and pills come from styles/admin.css. */
+/* Konto i zespół. The cards, fields and pills come from styles/admin.css, which may load later:
+   a rule here that changes one of them names .account-part or .account-hero too. */
 .account {
   flex: 1;
   min-height: 0;
@@ -143,7 +144,7 @@
     grid-template-columns: 1fr;
     gap: 4px;
   }
-  .account .section-intro {
+  .account .account-part .section-intro {
     align-items: flex-start;
     flex-direction: column;
   }

@@ -18,6 +18,7 @@ import { Publish } from "./Publish";
 import { TestRender } from "./TestRender";
 import type { CatalogueState, Payload, Problem, Undo } from "./types";
 import { type Draft, useDraft } from "./useDraft";
+import "@/styles/admin.css";
 import "./catalogue.css";
 
 const TABS: [id: string, area: string][] = [
