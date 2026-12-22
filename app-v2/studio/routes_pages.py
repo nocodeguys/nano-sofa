@@ -73,6 +73,12 @@ def meli_batch_page():
     return page_response("meli-batch.html")
 
 
+@router.get("/meli-scene")
+def meli_scene_page():
+    """Lab: a folder of bed packshots → masks, one new background, bed fill."""
+    return page_response("meli-scene.html")
+
+
 @router.get("/retusz")
 def retusz_page():
     """Lab: Nano Banana 3 edits — mask recolour, cut-out, upscale."""

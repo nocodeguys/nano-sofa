@@ -141,15 +141,20 @@ async def _load_upload(upload: UploadFile, suffix: str) -> tuple[Path, Image.Ima
     return path, image
 
 
-def _resolve_mask_ref(mask_ref: str) -> Optional[Path]:
-    """A mask produced earlier by /api/retusz/mask, by its /api/outputs name."""
-    name = Path((mask_ref or "").split("?", 1)[0]).name
-    if not name.endswith(_MASK_SUFFIX):
+def _resolve_output(ref: str, suffix: str) -> Optional[Path]:
+    """A file this server wrote to the outputs folder, by its /api/outputs name."""
+    name = Path((ref or "").split("?", 1)[0]).name
+    if not name.endswith(suffix):
         return None
     candidate = (_OUTPUT_DIR / name).resolve()
     if candidate.parent != _OUTPUT_DIR.resolve() or not candidate.is_file():
         return None
     return candidate
+
+
+def _resolve_mask_ref(mask_ref: str) -> Optional[Path]:
+    """A mask produced earlier by /api/retusz/mask, by its /api/outputs name."""
+    return _resolve_output(mask_ref, _MASK_SUFFIX)
 
 
 def _persist(image: Image.Image, *, model: str, size: str, prompt: str, summary: str,

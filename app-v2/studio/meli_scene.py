@@ -1,0 +1,343 @@
+"""Meli Tła — a set of wooden-bed packshots moved into one setting (Lab, /meli-scene).
+
+The page runs three steps over a whole folder, one request per photo, all on
+Nano Banana 3 with the user's own Google key (see studio/retusz.py, whose mask
+and compositing helpers this module reuses):
+
+- ``/api/meli-scene/mask``       — the bed (white) against everything else;
+- ``/api/meli-scene/background`` — a hard-mask edit of everything BUT the bed:
+  the user's background photo is redrawn around it. The bed's original pixels
+  are laid back over the answer at the photo's full resolution, so the product
+  never changes;
+- ``/api/meli-scene/fill``       — a mattress, bedding and / or plush toys put
+  into the bed. The new things overlap the frame, so the bed's own pixels
+  cannot be locked here: the edit is confined to a box around the bed instead.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import io
+from typing import Optional
+
+from fastapi import APIRouter, File, Form, UploadFile
+from PIL import Image, ImageChops, ImageOps
+
+from app.core.model_registry import registry
+from studio import nb3_client, retusz
+from studio.errors import _validation_error
+from studio.media import _parse_quality
+
+router = APIRouter()
+
+# The editable background reaches this far (px of the ≤2K edit) into the bed's
+# edge: it swallows the thin fringe of the old background around the wood.
+_EDGE_PX = 2
+# The answer is laid over the original; a different proportion would shift it.
+_RATIO_TOLERANCE = 0.02
+_REF_MAX_EDGE = 2048
+# Fill box around the bed: toys and pillows may stick out above the frame.
+_FILL_MARGIN = 0.04
+_FILL_MARGIN_TOP = 0.12
+
+FILL_ITEMS = {
+    "mattress": "a mattress that fits the inside of the bed frame exactly and lies flat on its slats",
+    "bedding": "made-up bedding: a pillow at the headboard end and a neatly laid duvet",
+    "plush": "a few plush toys sitting naturally on the bed",
+}
+
+
+# ---------------------------------------------------------------------------
+# Prompts (English — the UI is Polish, prompts are not)
+# ---------------------------------------------------------------------------
+def build_bed_mask_prompt() -> str:
+    return (
+        "Create a segmentation mask of this product photograph of a wooden bed. Output an "
+        "image with exactly the same framing and proportions as the input in which every "
+        "pixel of the bed itself — posts, rails, headboard, footboard, guard rails, roof or "
+        "canopy beams, slats, legs, and a mattress, bedding or drawer if the bed has one — is "
+        "pure white (#FFFFFF), and everything else is pure black (#000000): the wall, floor, "
+        "rug, decor and cast shadows. Openings between bars, rails, slats and beams through "
+        "which the background is visible are black. Clean, hard edges that follow the real "
+        "outline, thin bars included; no grey, no gradients, no outlines, no text."
+    )
+
+
+def _note(note: str) -> list[str]:
+    note = " ".join((note or "").split())[:400]
+    return [f"Additional instruction: {note}"] if note else []
+
+
+def build_background_prompt(note: str = "") -> str:
+    """Images in the turn: 1 = packshot, 2 = mask, 3 = the background photo."""
+    return "\n".join([
+        "Replace the background of this product photograph of a wooden bed. The base image is "
+        "the photograph to edit; the mask marks the only area you may change (white): "
+        "everything around the bed and everything visible through its openings.",
+        "NEW BACKGROUND (image 3, the photograph right after the mask): put the bed into that "
+        "setting. Keep the setting recognisable as the same place: the same wall, floor, "
+        "materials, colours, decor and light. Redraw it in the base photograph's own camera "
+        "height, perspective and scale, so that the bed stands flat on the floor of the "
+        "setting. If image 3 shows furniture where the bed has to stand, leave it out.",
+        "Cast soft, natural contact shadows from the bed onto the floor and wall, following "
+        "the light of the setting; remove the shadows of the old background.",
+        "The bed stays exactly as photographed: same position, size, shape, wood colour and "
+        "grain. Do not add a mattress, bedding, toys or anything else in or on the bed, and "
+        "no text.",
+        *_note(note),
+    ])
+
+
+def build_fill_prompt(items: list[str], slots: dict[str, int], note: str = "") -> str:
+    """Images in the turn: 1 = photo, 2 = mask, then one photo per item that
+    has one (``slots``: item → image number)."""
+    parts = [
+        "Furnish the wooden bed in this photograph. The base image is the photograph to edit; "
+        "the mask marks the only area you may change (white).",
+        "Put into the bed:",
+    ]
+    for item in items:
+        line = f"- {FILL_ITEMS[item]}"
+        if item in slots:
+            line += (f". Use the real product from image {slots[item]}: the same shape, colours, "
+                     "pattern and material; ignore that photograph's background and light")
+        parts.append(line + ".")
+    missing = [name for key, name in (("mattress", "mattress"), ("bedding", "bedding"),
+                                      ("plush", "toys")) if key not in items]
+    if missing:
+        parts.append(f"Do not add any {' or '.join(missing)} the photograph does not already show.")
+    parts.append(
+        "Everything lies inside the frame at true scale and in the photograph's perspective: "
+        "rails, posts and bars in front of it stay in front and cover it. Match the "
+        "photograph's light and add soft contact shadows.")
+    parts.append(
+        "The bed frame itself stays exactly as photographed: same position, shape, "
+        "construction, wood colour and grain. The background stays identical.")
+    return "\n".join(parts + _note(note))
+
+
+# ---------------------------------------------------------------------------
+# Images
+# ---------------------------------------------------------------------------
+def _decode(raw: bytes, max_edge: int) -> Image.Image:
+    image = Image.open(io.BytesIO(raw))
+    image.load()
+    # Upright like the browser shows it, transparency flattened onto white.
+    image = nb3_client.opaque(ImageOps.exif_transpose(image))
+    if max(image.size) > max_edge:
+        image.thumbnail((max_edge, max_edge), Image.LANCZOS)
+    return image
+
+
+async def _read(upload: UploadFile, max_edge: int = retusz._WORK_MAX_EDGE) -> Image.Image:
+    return await asyncio.to_thread(_decode, await upload.read(), max_edge)
+
+
+def fill_area(bed: Image.Image) -> Image.Image:
+    """The editable area of the fill step: the bed's box plus a margin."""
+    x0, y0, x1, y1 = bed.getbbox()
+    side = round(max(x1 - x0, y1 - y0) * _FILL_MARGIN)
+    top = round(max(x1 - x0, y1 - y0) * _FILL_MARGIN_TOP)
+    area = Image.new("L", bed.size, 0)
+    area.paste(255, (max(0, x0 - side), max(0, y0 - top),
+                     min(bed.width, x1 + side), min(bed.height, y1 + side)))
+    return area
+
+
+async def _load_mask(mask: Optional[UploadFile], mask_ref: str, size: tuple[int, int]):
+    """(bed mask at ``size``, None) or (None, validation error)."""
+    try:
+        if mask is not None:
+            image = Image.open(io.BytesIO(await mask.read()))
+            image.load()
+        else:
+            path = retusz._resolve_mask_ref(mask_ref)
+            if path is None:
+                code = "BAD_MASK" if mask_ref else "MISSING_MASK"
+                return None, _validation_error("Brak maski łóżka albo wygasła — zaznacz ją ponownie (krok 1).", code)
+            image = Image.open(path)
+            image.load()
+    except Exception:
+        return None, _validation_error("Nie udało się odczytać maski.", "BAD_MASK")
+    bed = await asyncio.to_thread(nb3_client.binarize_mask, image, size)
+    if bed.getbbox() is None:
+        return None, _validation_error("Maska jest pusta — łóżko musi być na niej białe.", "EMPTY_MASK")
+    return bed, None
+
+
+async def _edit(*, api_key: str, model: str, full: Image.Image, area: Image.Image,
+                references: list[tuple[str, Image.Image]], prompt: str, summary: str, task: str,
+                output_format: str, output_quality: str):
+    """One hard-mask edit of ``full`` inside ``area`` (white), original pixels
+    outside it, back at the photo's own size."""
+    base = nb3_client.fit_for_mask_edit(full)
+    binary = nb3_client.binarize_mask(area, base.size)
+    images = [nb3_client.InputImage(base, "base_image"),
+              nb3_client.InputImage(binary.convert("RGB"), "mask")]
+    images += [nb3_client.InputImage(image, "", "image/jpeg") for _role, image in references]
+    size = nb3_client.nearest_output_size(*base.size)
+    body = nb3_client.build_request(model=model, prompt=prompt, images=images,
+                                    image_size=size, thinking_level="medium")
+    try:
+        result = await asyncio.to_thread(nb3_client.create_interaction, api_key.strip(), body)
+    except Exception as exc:
+        return retusz._failure(exc)
+    if not result.images:
+        return retusz._no_image()
+    edited = result.images[0].convert("RGB")
+    drift = abs((edited.width / edited.height) / (full.width / full.height) - 1)
+    feather = max(1, round(max(full.size) / max(base.size)))
+    final = await asyncio.to_thread(retusz.composite_inside_mask, full, edited, area, feather)
+    generation_id, master, cost = await asyncio.to_thread(
+        retusz._persist, final, model=model, size=size, prompt=prompt, summary=summary,
+        sources=[("base_image", base), ("mask", binary), *references],
+        elapsed_ms=result.elapsed_ms,
+        meta={"nano_sofa_mode": "meli-scene", "nano_sofa_retusz_task": task},
+    )
+    image_url, fmt, _ = await retusz._derived_url(master, output_format, _parse_quality(output_quality), False)
+    await asyncio.to_thread(retusz._prune_storage)
+    return {
+        "success": True, "generation_id": generation_id, "image_url": image_url,
+        # The lossless render, for the next step (``image_ref``).
+        "image_ref": master.name,
+        "format": fmt, "cost": cost, "elapsed_ms": result.elapsed_ms, "model": model,
+        "width": final.width, "height": final.height,
+        "warning": ("Model zmienił proporcje kadru — sprawdź krawędzie łóżka albo ponów to zdjęcie."
+                    if drift > _RATIO_TOLERANCE else ""),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Routes (models and prices: /api/retusz/config)
+# ---------------------------------------------------------------------------
+@router.post("/api/meli-scene/mask")
+async def scene_mask(
+    api_key: str = Form(""),
+    model: str = Form(""),
+    image: Optional[UploadFile] = File(None),
+):
+    model = registry.resolve(model, retusz.SURFACE)
+    err = retusz._check_common(api_key, model, image)
+    if err is not None:
+        return err
+    try:
+        base = nb3_client.fit_for_mask_edit(await _read(image))
+    except Exception:
+        return _validation_error("Nie udało się odczytać zdjęcia.", "BAD_INPUT_IMAGE")
+    prompt = build_bed_mask_prompt()
+    size = nb3_client.nearest_output_size(*base.size)
+    body = nb3_client.build_request(model=model, prompt=prompt, images=[nb3_client.InputImage(base)],
+                                    image_size=size, thinking_level="medium")
+    try:
+        result = await asyncio.to_thread(nb3_client.create_interaction, api_key.strip(), body)
+    except Exception as exc:
+        return retusz._failure(exc)
+    if not result.images:
+        return retusz._no_image()
+    mask = await asyncio.to_thread(nb3_client.binarize_mask, result.images[0], base.size)
+    coverage = nb3_client.mask_coverage(mask)
+    _gid, _master, cost = await asyncio.to_thread(
+        retusz._persist, result.images[0], model=model, size=size, prompt=prompt,
+        summary="Meli Tła · maska", sources=[("base_image", base)], elapsed_ms=result.elapsed_ms,
+        meta={"nano_sofa_mode": "meli-scene", "nano_sofa_retusz_task": "scene:mask"},
+    )
+    path = await asyncio.to_thread(retusz._save_mask, mask)
+    return {
+        "success": True, "mask_url": f"/api/outputs/{path.name}", "mask_ref": path.name,
+        "coverage": round(coverage, 4), "cost": cost, "elapsed_ms": result.elapsed_ms, "model": model,
+        "warning": ("Maska jest prawie pusta albo prawie pełna — sprawdź ją."
+                    if coverage < 0.01 or coverage > 0.95 else ""),
+    }
+
+
+@router.post("/api/meli-scene/background")
+async def scene_background(
+    api_key: str = Form(""),
+    model: str = Form(""),
+    mask_ref: str = Form(""),
+    note: str = Form(""),
+    output_format: str = Form("jpg"),
+    output_quality: str = Form("92"),
+    image: Optional[UploadFile] = File(None),
+    mask: Optional[UploadFile] = File(None),
+    background: Optional[UploadFile] = File(None),
+):
+    model = registry.resolve(model, retusz.SURFACE)
+    err = retusz._check_common(api_key, model, image)
+    if err is not None:
+        return err
+    if background is None:
+        return _validation_error("Wgraj zdjęcie tła (krok 2).", "MISSING_BACKGROUND")
+    try:
+        full = await _read(image)
+    except Exception:
+        return _validation_error("Nie udało się odczytać zdjęcia.", "BAD_INPUT_IMAGE")
+    try:
+        setting = await _read(background, _REF_MAX_EDGE)
+    except Exception:
+        return _validation_error("Nie udało się odczytać zdjęcia tła.", "BAD_BACKGROUND")
+    bed, err = await _load_mask(mask, mask_ref, nb3_client.fit_for_mask_edit(full).size)
+    if err is not None:
+        return err
+    area = nb3_client.binarize_mask(ImageChops.invert(bed), bed.size, grow_px=_EDGE_PX)
+    if area.getbbox() is None:
+        return _validation_error("Maska obejmuje cały kadr — nie ma tła do zmiany.", "FULL_MASK")
+    return await _edit(
+        api_key=api_key, model=model, full=full, area=area,
+        references=[("background_reference", setting)], prompt=build_background_prompt(note),
+        summary="Meli Tła · tło", task="scene:background",
+        output_format=output_format, output_quality=output_quality)
+
+
+@router.post("/api/meli-scene/fill")
+async def scene_fill(
+    api_key: str = Form(""),
+    model: str = Form(""),
+    mask_ref: str = Form(""),
+    items: str = Form(""),
+    note: str = Form(""),
+    image_ref: str = Form(""),
+    output_format: str = Form("jpg"),
+    output_quality: str = Form("92"),
+    image: Optional[UploadFile] = File(None),
+    mask: Optional[UploadFile] = File(None),
+    mattress_image: Optional[UploadFile] = File(None),
+    bedding_image: Optional[UploadFile] = File(None),
+    plush_image: Optional[UploadFile] = File(None),
+):
+    """``image_ref`` (a background-step render) is used instead of ``image`` (the packshot)."""
+    model = registry.resolve(model, retusz.SURFACE)
+    err = retusz._check_common(api_key, model, image if image is not None else (image_ref or None))
+    if err is not None:
+        return err
+    asked = {i.strip() for i in items.split(",")}
+    chosen = [i for i in FILL_ITEMS if i in asked]
+    if not chosen:
+        return _validation_error("Wybierz, co dodać do łóżka: materac, pościel albo pluszaki.", "MISSING_ITEMS")
+    try:
+        if image_ref:
+            path = retusz._resolve_output(image_ref, ".png")
+            if path is None:
+                return _validation_error("Zdjęcie z nowym tłem wygasło — zrób je ponownie (krok 2).", "BAD_IMAGE_REF")
+            full = await asyncio.to_thread(lambda: Image.open(path).convert("RGB"))
+        else:
+            full = await _read(image)
+    except Exception:
+        return _validation_error("Nie udało się odczytać zdjęcia.", "BAD_INPUT_IMAGE")
+    bed, err = await _load_mask(mask, mask_ref, nb3_client.fit_for_mask_edit(full).size)
+    if err is not None:
+        return err
+    uploads = {"mattress": mattress_image, "bedding": bedding_image, "plush": plush_image}
+    references, slots = [], {}
+    for item in chosen:
+        if uploads[item] is None:
+            continue
+        try:
+            references.append((f"{item}_reference", await _read(uploads[item], _REF_MAX_EDGE)))
+        except Exception:
+            return _validation_error("Nie udało się odczytać zdjęcia wypełnienia.", "BAD_ITEM_IMAGE")
+        slots[item] = 2 + len(references)
+    return await _edit(
+        api_key=api_key, model=model, full=full, area=fill_area(bed), references=references,
+        prompt=build_fill_prompt(chosen, slots, note), summary=f"Meli Tła · {', '.join(chosen)}",
+        task=f"scene:fill:{','.join(chosen)}", output_format=output_format, output_quality=output_quality)
