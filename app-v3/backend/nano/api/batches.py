@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import selectinload
 
 from nano import batches, catalogue, storage
-from nano.api.deps import CurrentUser, Db, problem
+from nano.api.deps import CurrentUser, Db, admin_user, problem
 from nano.api.schemas import BatchOut, BatchSummary, BatchUnchanged, Verdict, batch_out, result_image, user_name
 from nano.api.uploads import safe_filename
 from nano.jobs import housekeeping
@@ -112,6 +112,7 @@ def create_job(body: JobIn, user: CurrentUser, db: Db) -> BatchOut:
         raise problem(400, f"Limit to {get_settings().max_batch_photos} zdjęć w jednej partii.", "TOO_MANY_ITEMS")
     version_id = None
     if body.use_draft:
+        admin_user(user)
         draft = catalogue.draft(db)
         if draft is None:
             raise problem(409, "Nie ma szkicu katalogu do sprawdzenia.", "NO_DRAFT")

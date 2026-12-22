@@ -293,8 +293,12 @@ def test_the_starting_catalogue_is_clean_and_its_copy_equals_the_files_in_the_re
 
 def test_a_broken_draft_is_kept_but_not_used(admin, client, upload):
     admin.material("boucle")["texture_en"] = ""
+    admin.catalog["collections"].append(
+        {"id": "", "name_pl": "", "material": "gone", "codes": [{"code": "", "hex": ""}, {"code": "", "hex": "x"}]}
+    )
     admin.save()
     assert "nie może być puste" in admin.errors()["materials/1/texture_en"]
+    assert client.get("/api/app-config?which=draft").status_code == 200  # the page still opens
     assert admin.publish(status=422)["error_code"] == "CATALOGUE_INVALID"
     order(client, upload(), use_draft=True, status=422)  # no money is spent on it
     assert admin.load()["revision"] == 1
@@ -317,10 +321,7 @@ def test_a_fabric_can_be_removed_once_no_collection_uses_it(admin, client):
 def test_default_model_of_a_page(admin, client, upload):
     models = client.get("/api/engine/meli/config").json()["models"]
     wanted = models[-1]["id"]
-    admin.state["payload"]["default_models"].update(meli=wanted, studio="veo-1")
-    admin.save()
-    assert "veo-1" in admin.errors()["default_models/studio"]
-    admin.state["payload"]["default_models"]["studio"] = "gemini-3-pro-image"
+    admin.state["payload"]["default_models"].update(meli=wanted, studio="gemini-3-pro-image")
     admin.save()
     assert "Meli: zmieniony domyślny model" in admin.words()
     admin.publish()
@@ -393,3 +394,6 @@ def test_only_administrators_change_the_catalogue(anonymous):
         assert answers == [expected] * len(routes)
         assert anonymous.post("/api/auth/login", json=account).status_code == 200
     assert anonymous.get("/api/app-config").status_code == 200
+    assert anonymous.get("/api/app-config?which=draft").status_code == 403
+    test = {"kind": "catalogue-test", "use_draft": True, "items": [{"action": "studio.generate"}]}
+    assert anonymous.post("/api/jobs", json=test).status_code == 403

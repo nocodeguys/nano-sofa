@@ -88,3 +88,10 @@ def test_a_lost_picture_file_is_found(bundled):
     payload, files = bundled
     files["material-references/boucle.jpg"] = "0" * 64
     assert "wgraj zdjęcie ponownie" in problems(payload, files)["materials"]
+
+
+def test_a_page_starts_only_with_a_model_it_has(bundled):
+    payload, files = bundled
+    payload["default_models"]["studio"] = "veo-1"
+    found = problems(payload, files)
+    assert list(found) == ["default_models/studio"] and "veo-1" in found["default_models/studio"]

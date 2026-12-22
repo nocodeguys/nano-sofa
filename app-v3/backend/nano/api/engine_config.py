@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from nano import catalogue, storage
-from nano.api.deps import Db, problem
+from nano.api.deps import CurrentUser, Db, admin_user, problem
 from nano.engine import snapshot
 from nano.engine.actions import READ_PATHS
 from nano.engine.adapter import get_engine
@@ -31,7 +31,9 @@ class AppConfig(BaseModel):
     fake_ai: bool
 
 
-def _version(db: Db, which: Which) -> Any:
+def _version(db: Db, which: Which, user: CurrentUser) -> Any:
+    if which == "draft":
+        admin_user(user)
     version = catalogue.draft(db) if which == "draft" else catalogue.published(db)
     if version is None:
         raise problem(404, "Nie ma szkicu katalogu.", "NO_DRAFT")
@@ -43,10 +45,10 @@ def file_urls(files: dict[str, str]) -> dict[str, str]:
 
 
 @router.get("/app-config")
-def app_config(db: Db, which: Which = "published") -> AppConfig:
+def app_config(user: CurrentUser, db: Db, which: Which = "published") -> AppConfig:
     from studio.catalog import flatten_colors
 
-    version = _version(db, which)
+    version = _version(db, which, user)
     settings = get_settings()
     catalog = version.payload["catalog"]
     return AppConfig(
@@ -72,13 +74,13 @@ def catalogue_file(digest: str, name: str) -> FileResponse:
 
 
 @router.get("/engine/{path:path}")
-def engine_read(path: str, request: Request, db: Db, which: Which = "published") -> dict[str, Any]:
+def engine_read(path: str, request: Request, user: CurrentUser, db: Db, which: Which = "published") -> dict[str, Any]:
     """The engine's own read-only answers: ``config``, ``eta``, ``param-docs``,
     ``video-models``, ``meli/config``, ``retusz/config``."""
     if path not in READ_PATHS:
         raise problem(404, "Nie ma takiego adresu.", "NOT_FOUND")
     params = {k: v for k, v in request.query_params.items() if k != "which"}
-    answer = get_engine().read(path, params, catalogue.load(_version(db, which)))
+    answer = get_engine().read(path, params, catalogue.load(_version(db, which, user)))
     if answer.status >= 400:
         raise problem(answer.status, str(answer.data.get("error") or "Błąd serwera."), "ENGINE_ERROR")
     return answer.data
