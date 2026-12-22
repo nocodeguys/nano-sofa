@@ -323,10 +323,28 @@
 }
 
 @media (max-width: 900px) {
-  .meli-scene .ms-top { position: static; margin: 0 -14px 12px; padding: 12px 14px; }
-  .meli-scene .stage-canvas.mb-stage { padding-left: 14px; padding-right: 14px; }
-  .meli-scene .mb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .meli-scene .mb-tile figcaption { flex-wrap: wrap; }
-  .meli-scene .mb-tile figcaption .nm { flex-basis: 100%; }
-  .meli-scene .mb-tile figcaption button, .meli-scene .mb-tile figcaption a { min-width: 28px; min-height: 28px; }
+  .meli-scene .ms-top {
+    position: static;
+    margin: 0 -14px 12px;
+    padding: 12px 14px;
+  }
+  .meli-scene .stage-canvas.mb-stage {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .meli-scene .mb-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .meli-scene .mb-tile figcaption {
+    flex-wrap: wrap;
+  }
+  .meli-scene .mb-tile figcaption .nm {
+    flex-basis: 100%;
+  }
+  .meli-scene .mb-tile figcaption button,
+  .meli-scene .mb-tile figcaption a {
+    min-width: 28px;
+    min-height: 28px;
+  }
 }
