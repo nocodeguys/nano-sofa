@@ -1057,6 +1057,96 @@
     }
    }
   },
+  "/api/pictures": {
+   "get": {
+    "tags": [
+     "studio"
+    ],
+    "summary": "List Pictures",
+    "description": "Finished pictures of all batches, newest first.",
+    "operationId": "list_pictures",
+    "parameters": [
+     {
+      "name": "kind",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Kind"
+      }
+     },
+     {
+      "name": "mine",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Mine"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 60,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/PictureOut"
+         },
+         "title": "Response List Pictures Api Pictures Get"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
   "/healthz": {
    "get": {
     "tags": [
@@ -2181,6 +2271,69 @@
      "new"
     ],
     "title": "PasswordIn"
+   },
+   "PictureOut": {
+    "properties": {
+     "step_id": {
+      "type": "string",
+      "title": "Step Id"
+     },
+     "item_id": {
+      "type": "string",
+      "title": "Item Id"
+     },
+     "batch_id": {
+      "type": "string",
+      "title": "Batch Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "params": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Params"
+     },
+     "image_url": {
+      "type": "string",
+      "title": "Image Url"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "step_id",
+     "item_id",
+     "batch_id",
+     "kind",
+     "name",
+     "params",
+     "image_url",
+     "source",
+     "finished_at"
+    ],
+    "title": "PictureOut",
+    "description": "One finished render. ``source`` is the file to order further work on."
    },
    "StepOut": {
     "properties": {

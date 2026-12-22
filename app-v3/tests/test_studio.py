@@ -93,3 +93,13 @@ def test_the_same_click_twice_makes_one_set(client, upload):
     first = colour_set(client, photo, client_token="set-1").json()
     assert colour_set(client, photo, client_token="set-1").json()["id"] == first["id"]
     client.post(f"/api/batches/{first['id']}/cancel")
+
+
+def test_finished_pictures_are_listed_one_by_one(client, upload, run_jobs):
+    batch = colour_set(client, upload()).json()
+    run_jobs()
+    mine = client.get("/api/pictures", params={"kind": "studio-colours", "mine": True, "limit": 3}).json()
+    assert {p["batch_id"] for p in mine} == {batch["id"]}
+    assert sorted(p["params"]["color"] for p in mine) == ["cream", "graphite", "greige"]
+    assert all("order" not in p["params"] and p["source"].endswith(".png") for p in mine)
+    assert client.get("/api/pictures", params={"kind": "nothing"}).json() == []
