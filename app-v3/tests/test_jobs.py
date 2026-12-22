@@ -167,3 +167,18 @@ def test_the_status_line_counts_waiting_work(client, upload):
     assert client.get("/api/system").json()["jobs_waiting"] == before["jobs_waiting"] + 1
     client.post(f"/api/batches/{batch['id']}/cancel")
     assert client.get("/api/system").json()["jobs_waiting"] == before["jobs_waiting"]
+
+
+def test_every_video_model_makes_a_film(client, run_jobs):
+    models = [m["id"] for m in client.get("/api/engine/video-models").json()["models"]]
+    assert len(models) > 1
+    items = [
+        {"action": "video.generate", "name": m, "fields": {"model": m, "prompt": "powolny najazd"}} for m in models
+    ]
+    batch = client.post("/api/jobs", json={"kind": "video", "title": "Filmy", "items": items}).json()
+    run_jobs()
+    for item in client.get(f"/api/batches/{batch['id']}").json()["items"]:
+        step = item["steps"][0]
+        assert step["status"] == "done", (item["name"], step["error"])
+        film = client.get(step["result"]["video_url"])
+        assert film.headers["content-type"] == "video/mp4" and film.content

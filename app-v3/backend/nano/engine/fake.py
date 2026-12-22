@@ -129,9 +129,19 @@ class _FakeModels:
         return []
 
 
+class _FakeInteractions:
+    """The other way Google makes films (Omni)."""
+
+    def create(self, **_kwargs: Any) -> Any:
+        time.sleep(get_settings().fake_ai_delay_s)
+        film = SimpleNamespace(type="video", mime_type="video/mp4", data=base64.b64encode(_VIDEO.read_bytes()))
+        return SimpleNamespace(id="fake", status="completed", steps=[SimpleNamespace(content=film)])
+
+
 class FakeGoogleClient:
     def __init__(self, **_kwargs: Any) -> None:
         self.models = _FakeModels()
+        self.interactions = _FakeInteractions()
 
 
 def _with_shadow(base: Image.Image, mask: Image.Image) -> Image.Image:
