@@ -17,7 +17,7 @@ KIND = "meli-batch"
 
 
 def add_photos(session: Session, batch: Batch, upload_ids: list[str]) -> None:
-    names = dict(session.execute(sa.select(Upload.id, Upload.name).where(Upload.id.in_(upload_ids))).tuples())
+    names = dict(session.execute(sa.select(Upload.id, Upload.name).where(Upload.id.in_(upload_ids))).tuples().all())
     if len(names) != len(set(upload_ids)):
         raise batches.BatchError("Jednego z wgranych zdjęć już nie ma na serwerze. Wgraj je ponownie.")
     for upload_id in upload_ids:

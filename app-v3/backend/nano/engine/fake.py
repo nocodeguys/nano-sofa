@@ -170,7 +170,7 @@ def _fake_interaction(_key: str, body: dict[str, Any], *, client: Any = None) ->
         image.putalpha(_subject_mask(base))
     elif mask is not None:
         changed = _with_shadow(base, mask)
-        if "Furnish the wooden bed" in prompt:
+        if "Furnish the wooden bed" in prompt or "Edit the upholstery" in prompt:
             changed = _tinted(base, prompt[:400], base.size)
         image = Image.composite(changed, base, mask.resize(base.size))
     else:

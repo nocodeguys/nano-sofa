@@ -119,8 +119,10 @@ fieldset.seg { border: 0; margin: 0; padding: 0; min-width: 0; }
 .result-stage .ed-placeholder { display: block; }
 .result-stage .ed-placeholder .ed-spinner { display: block; }
 .result-stage .ed-placeholder .faint { color: inherit; opacity: .6; }
+.result-stage .ed-frame:has(.ed-open), .result-stage .ed-open img { background: none; }
+label.field-lbl { display: block; }
 .ed-open { width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; display: block; }
-.ed-frame.clear, .ed-frame.clear img { background: repeating-conic-gradient(#e6e3dc 0% 25%, #f7f5f0 0% 50%) 50% / 20px 20px; }
+.result-stage .ed-frame.clear { background: repeating-conic-gradient(#e6e3dc 0% 25%, #f7f5f0 0% 50%) 50% / 20px 20px; }
 .ed-meta { justify-content: center; }
 .ed-hist { list-style: none; padding: 0; margin-bottom: 0; }
 .ed-hist button {

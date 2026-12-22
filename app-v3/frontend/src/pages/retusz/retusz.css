@@ -5,6 +5,9 @@
 .retusz-form .sec-body > .field-lbl:first-child {
   margin-top: 0;
 }
+.retusz-form .retusz-help {
+  margin: 10px 0 0;
+}
 .retusz-row {
   display: flex;
   flex-wrap: wrap;
