@@ -1687,6 +1687,8 @@ textarea.input { min-height: 70px; resize: vertical; line-height: 1.5; }
 @media (max-width: 700px) {
   .form-pane { padding: 24px 14px 130px; }
   .workflow-strip small { display: none; }
+  .workflow-strip { grid-template-columns: repeat(3, auto); }
+  .workflow-strip button { gap: 6px; padding: 10px 5px; }
   .section { padding: 20px 16px 22px; border-radius: 15px; }
   .sec-body, .sec-help, .advanced-body .sec-body, .advanced-body .sec-help { margin-left: 0; }
   .mode-switch { grid-template-columns: 1fr; }
