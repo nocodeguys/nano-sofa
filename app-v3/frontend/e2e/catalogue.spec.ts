@@ -12,6 +12,9 @@ test.beforeEach(async ({ app }) => {
   if (state.revision) await app.request.delete(`/api/catalogue/draft?revision=${state.revision}`);
 });
 
+// There is one shared draft, so these tests take turns.
+test.describe.configure({ mode: "serial" });
+
 test("change a fabric, add a new one, try it, publish it and take it back", async ({ app }) => {
   test.setTimeout(90_000);
   await app.goto("/admin");
