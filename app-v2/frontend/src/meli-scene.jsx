@@ -3,7 +3,9 @@
   over every photo with one click (Nano Banana 3, the user's own Google key):
    1. masks   — the bed marked on each photo; check it, redo it, or upload a PNG;
    2. background — one uploaded photo applied behind every bed; the bed keeps
-      its original pixels;
+      its original pixels. An optional placement photo (a bed standing in a
+      room) decides where in the frame and in the room the bed goes; its bed is
+      marked once per photo, then the server moves the packshot's bed to match;
    3. fill (optional) — mattress, bedding, plush toys, on top of step 2 (or on
       the packshot itself when step 2 was skipped).
   Redoing a step drops that photo's later steps: they were made from the old one.
@@ -27,7 +29,7 @@ const MAX_PHOTOS = 40;   // /api/outputs/zip packs at most 50 files
 const PARALLEL = 3;      // requests in flight at once
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 // These fail the same way for every photo — stop instead of repeating them.
-const FATAL = new Set(["AUTH_INVALID_KEY", "BILLING_REQUIRED", "CREDITS_DEPLETED", "MISSING_API_KEY", "UNKNOWN_MODEL", "BAD_BACKGROUND", "BAD_ITEM_IMAGE"]);
+const FATAL = new Set(["AUTH_INVALID_KEY", "BILLING_REQUIRED", "CREDITS_DEPLETED", "MISSING_API_KEY", "UNKNOWN_MODEL", "BAD_BACKGROUND", "BAD_PLACEMENT", "BAD_ITEM_IMAGE"]);
 const VIEWS = [
   { id: "photo", label: "oryginał" },
   { id: "mask", label: "maska" },
@@ -129,6 +131,7 @@ function App() {
   const asPhoto = (f) => f ? { file: f, url: URL.createObjectURL(f) } : null;
   const [background, setBackground] = useState(null);
   const [bgNote, setBgNote] = useState("");
+  const [placement, setPlacement] = useState(null);     // {file, url, mask?} — how the bed stands
   const [fillOn, setFillOn] = useState({ mattress: true, bedding: false, plush: false });
   const [fillPhotos, setFillPhotos] = useState({});     // what it looks like
   const [layoutPhotos, setLayoutPhotos] = useState({}); // how it lies in a bed
@@ -153,17 +156,23 @@ function App() {
   const abortRef = useRef(null);
   useEffect(() => () => abortRef.current && abortRef.current.abort(), []);
 
-  const formFor = (step, it) => {
+  const formFor = (step, it, placementMask) => {
     const fd = new FormData();
     fd.append("api_key", apiKey.trim());
     fd.append("model", modelId);
     if (step === "fill" && it.bg) fd.append("image_ref", it.bg.image_ref);
     else fd.append("image", it.file);
     if (step === "mask") return fd;
-    if (it.mask.file) fd.append("mask", it.mask.file); else fd.append("mask_ref", it.mask.mask_ref);
+    // A placed bed has moved, so the background render carries its own mask.
+    if (step === "fill" && it.bg && it.bg.mask_ref) fd.append("mask_ref", it.bg.mask_ref);
+    else if (it.mask.file) fd.append("mask", it.mask.file); else fd.append("mask_ref", it.mask.mask_ref);
     if (step === "bg") {
       fd.append("background", background.file);
       fd.append("note", bgNote);
+      if (placementMask) {
+        fd.append("placement", placement.file);
+        fd.append("placement_mask_ref", placementMask.mask_ref);
+      }
     } else {
       fd.append("items", chosen.map(i => i.id).join(","));
       for (const i of chosen) {
@@ -175,15 +184,16 @@ function App() {
     return fd;
   };
 
-  const runOne = async (step, it, controller) => {
+  const runOne = async (step, it, controller, placementMask) => {
     patch(it.id, { state: step, error: null });
     const url = { mask: "/api/meli-scene/mask", bg: "/api/meli-scene/background", fill: "/api/meli-scene/fill" }[step];
     try {
-      const r = await fetch(url, { method: "POST", body: formFor(step, it), signal: controller.signal });
+      const r = await fetch(url, { method: "POST", body: formFor(step, it, placementMask), signal: controller.signal });
       const data = await r.json().catch(() => null);
       if (!r.ok || !data || !data.success) {
         const err = { message: (data && data.error) || "Nie udało się wykonać edycji.", code: data && data.error_code, detail: data && data.detail_en };
         patch(it.id, { state: "", error: { ...err, step } });
+        if (err.code === "BAD_PLACEMENT") setPlacement(p => p && { ...p, mask: null });   // marked anew next time
         if (FATAL.has(err.code)) { setError(err); controller.abort(); }
         return;
       }
@@ -194,6 +204,35 @@ function App() {
       patch(it.id, { state: "", error: controller.signal.aborted ? null
         : { step, code: "NETWORK_TIMEOUT", message: "Błąd sieci lub przekroczono czas oczekiwania." } });
     }
+  };
+
+  // The bed on the placement photo, marked once and then used for every packshot.
+  const markPlacement = async (controller) => {
+    const fd = new FormData();
+    fd.append("api_key", apiKey.trim());
+    fd.append("model", modelId);
+    fd.append("image", placement.file);
+    let err;
+    try {
+      const r = await fetch("/api/meli-scene/mask", { method: "POST", body: fd, signal: controller.signal });
+      const data = await r.json().catch(() => null);
+      if (r.ok && data && data.success) {
+        setSpent(s => s + Number(data.cost || 0));
+        if (data.coverage >= 0.01) {
+          setPlacement(p => p && { ...p, mask: data });
+          return data;
+        }
+        err = { code: "BAD_PLACEMENT", message: "Nie widać łóżka na zdjęciu wzoru ustawienia. Wybierz inne albo je usuń." };
+      } else {
+        err = { code: data && data.error_code, detail: data && data.detail_en,
+          message: `Wzór ustawienia: ${(data && data.error) || "nie udało się zaznaczyć łóżka."}` };
+      }
+    } catch {
+      err = controller.signal.aborted ? null
+        : { code: "NETWORK_TIMEOUT", message: "Wzór ustawienia: błąd sieci lub przekroczono czas oczekiwania." };
+    }
+    setError(err);
+    return null;
   };
 
   const run = async (step, targets) => {
@@ -210,9 +249,14 @@ function App() {
     setView(step);
     const ids = new Set(targets.map(t => t.id));
     setItems(list => list.map(it => ids.has(it.id) ? { ...it, state: "queued", error: null } : it));
+    let placementMask = null;
+    if (step === "bg" && placement) {
+      placementMask = placement.mask || await markPlacement(controller);
+      if (!placementMask) controller.abort();
+    }
     const queue = [...targets];
     const worker = async () => {
-      while (queue.length && !controller.signal.aborted) await runOne(step, queue.shift(), controller);
+      while (queue.length && !controller.signal.aborted) await runOne(step, queue.shift(), controller, placementMask);
     };
     await Promise.all(Array.from({ length: Math.min(PARALLEL, queue.length) }, worker));
     setItems(list => list.map(it => it.state ? { ...it, state: "" } : it));
@@ -228,9 +272,9 @@ function App() {
   const results = view === "bg" || view === "fill" ? items.filter(it => it[view]) : [];
   const dlName = (it, kind) => `${stem(it.file.name)}-${kind === "bg" ? "tlo" : "wypelnienie"}.${it[kind].format || "jpg"}`;
 
-  const cost = (list) => {
+  const cost = (list, extra = 0) => {
     if (!model || !list.length) return "";
-    const sum = list.reduce((s, it) => s + (model.prices[it.w && Math.max(it.w, it.h) <= 1200 ? "1K" : "2K"] || 0), 0);
+    const sum = list.reduce((s, it) => s + (model.prices[it.w && Math.max(it.w, it.h) <= 1200 ? "1K" : "2K"] || 0), extra);
     return sum ? ` · ~$${sum.toFixed(2)}` : "";
   };
 
@@ -253,11 +297,11 @@ function App() {
     }
   };
 
-  const stepButton = (step, targets, label) => (
+  const stepButton = (step, targets, label, extra = 0) => (
     <button className="foot-gen" style={{ marginTop: 14, ...(busy ? { opacity: .6, cursor: "wait" } : {}) }}
       disabled={!!busy} onClick={() => run(step, targets)}>
       <span className="ico">{Ic.sparkle}</span>
-      <span>{busy === step ? "Pracuję…" : `${label}${targets.length ? ` (${targets.length})` : ""}${cost(targets)}`}</span>
+      <span>{busy === step ? "Pracuję…" : `${label}${targets.length ? ` (${targets.length})` : ""}${cost(targets, extra)}`}</span>
     </button>
   );
   const inRun = items.filter(it => it.state).length;
@@ -405,9 +449,22 @@ function App() {
           <p className="sec-help">Jedno zdjęcie wnętrza dla wszystkich łóżek. Model dopasowuje jego perspektywę do każdego ujęcia i dodaje cienie; samo łóżko zostaje z oryginalnego zdjęcia.</p>
           <div className="sec-body">
             <PhotoSlot photo={background} label="zdjęcie tła" disabled={!!busy} onPick={f => setBackground(asPhoto(f))} />
+            <div className="field-lbl" style={{ marginTop: 14 }}>wzór ustawienia (opcjonalnie)</div>
+            <PhotoSlot photo={placement} label="jak łóżko stoi na tle" disabled={!!busy} onPick={f => setPlacement(asPhoto(f))} />
+            {placement && placement.mask && (
+              <div style={{ position: "relative", width: 150, marginTop: 8, borderRadius: 6, overflow: "hidden" }} title="łóżko rozpoznane na wzorze">
+                <img src={placement.url} alt="wzór ustawienia" style={{ display: "block", width: "100%" }} />
+                <img src={placement.mask.mask_url} alt="łóżko rozpoznane na wzorze" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", mixBlendMode: "multiply" }} />
+              </div>
+            )}
+            <div className="hint">
+              {placement
+                ? "ze wzoru idzie miejsce i wielkość łóżka w kadrze, proporcje zdjęcia i ustawienie w pokoju; kąt łóżka zostaje z packshotu, więc wybierz wzór z podobnego kąta"
+                : "zdjęcie łóżka stojącego w pokoju, np. oryginalna aranżacja; bez wzoru łóżko zostaje w tym miejscu kadru co na packshocie"}
+            </div>
             <div className="field-lbl" style={{ marginTop: 14 }}>dodatkowe polecenie (opcjonalnie, po angielsku)</div>
             <textarea className="input" value={bgNote} maxLength={400} placeholder="np. leave the rug out" onChange={e => setBgNote(e.target.value)} />
-            {stepButton("bg", masked, "Zastosuj tło do wszystkich")}
+            {stepButton("bg", masked, "Zastosuj tło do wszystkich", placement && !placement.mask && model ? model.prices["2K"] || 0 : 0)}
             {items.length > 0 && masked.length > 0 && unmasked.length > 0 && <div className="hint">{unmasked.length} zdj. bez maski zostanie pominiętych</div>}
           </div>
         </div>

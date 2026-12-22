@@ -24,6 +24,15 @@ def _saved(nb3, body) -> Image.Image:
     return Image.open(nb3["tmp"] / body["image_ref"]).convert("RGB")
 
 
+def _box_photo(w, h, box) -> bytes:
+    """A wood-coloured bed on a dark blue packshot."""
+    img = Image.new("RGB", (w, h), (0, 0, 60))
+    img.paste(WOOD, box)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
 def test_page_is_served(client):
     assert client.get("/meli-scene").status_code == 200
 
@@ -54,6 +63,72 @@ def test_background_edits_all_but_the_bed_and_keeps_its_pixels(client, nb3):
     sent = _decode(mask).convert("L")
     assert sent.size == _decode(base).size
     assert sent.getpixel((sent.width // 2, sent.height // 2)) == 0 and sent.getpixel((5, 5)) == 255
+
+
+def _place(client, nb3, bed, pattern, packshot=None, **extra):
+    """One background call with a placement photo whose bed mask is ``pattern``."""
+    (nb3["tmp"] / "p_mask.png").write_bytes(pattern)
+    nb3["reply"] = lambda body: Image.new("RGB", _decode(body["input"][1]).size, NEW)
+    return _post(client, "background", {
+        "image": packshot or _png(), "mask": bed, "background": _png(color=(1, 2, 3)), "placement": _png(800, 400),
+    }, placement_mask_ref="p_mask.png", **extra)
+
+
+def test_placement_photo_moves_the_bed_into_its_frame(client, nb3):
+    # Bed on the packshot: x 100–300, y 100–250 of 400×300. On the placement
+    # photo (2:1): x 10–40 %, feet at 80 %.
+    packshot = _box_photo(400, 300, BED)
+    r = _place(client, nb3, _box_mask(400, 300, BED), _box_mask(800, 400, (80, 160, 320, 320)), packshot)
+    body = r.json()
+    assert body["success"] and body["warning"] == ""
+    assert body["width"] / body["height"] == pytest.approx(2, abs=0.02)
+    image = _saved(nb3, body)
+    red = Image.eval(image.split()[0], lambda v: 255 if v > 100 else 0).getbbox()
+    w, h = image.size
+    assert red[0] / w == pytest.approx(.10, abs=.02) and red[2] / w == pytest.approx(.40, abs=.02)
+    assert red[3] / h == pytest.approx(.80, abs=.02)
+    # Never stretched: the bed keeps its 4:3 shape.
+    assert (red[2] - red[0]) / (red[3] - red[1]) == pytest.approx(200 / 150, abs=.06)
+    # Its new mask is what the fill step has to use.
+    moved = Image.open(nb3["tmp"] / body["mask_ref"])
+    assert moved.size == image.size and moved.getpixel((w // 4, int(h * .7))) == 255
+    content = nb3["bodies"][0]["input"]
+    assert len(content) == 5 and "PLACEMENT (image 4" in content[0]["text"]
+    # The old photo's surroundings are gone from what the model sees.
+    assert _decode(content[1]).convert("RGB").getpixel((3, 3)) == (232, 232, 232)
+
+
+def test_tall_bed_is_shrunk_to_stay_in_the_placement_frame():
+    from studio.meli_scene import bed_box, place_bed
+
+    tall = Image.new("L", (300, 600), 0)
+    tall.paste(255, (30, 30, 270, 570))
+    low = Image.new("L", (800, 400), 0)
+    low.paste(255, (80, 240, 720, 360))
+    canvas, mask, cut = place_bed(Image.new("RGB", (300, 600), WOOD), tall, low)
+    x0, y0, x1, y1 = bed_box(mask)
+    assert y0 >= .01 and y1 == pytest.approx(.9, abs=.02) and not cut
+    assert (x0 + x1) / 2 == pytest.approx(.5, abs=.02)
+    assert canvas.size == mask.size and max(canvas.size) <= 600
+
+
+def test_bed_touching_the_packshot_edge_is_flagged_when_moved(client, nb3):
+    r = _place(client, nb3, _box_mask(400, 300, (0, 100, 300, 250)), _box_mask(800, 400, (80, 160, 320, 320)))
+    assert "dotyka krawędzi" in r.json()["warning"]
+
+
+@pytest.mark.parametrize("ref", ["", "gone_mask.png", "../../etc/x_mask.png"])
+def test_placement_without_its_mask_is_refused(client, nb3, ref):
+    r = _post(client, "background", {"mask": _box_mask(400, 300, BED), "background": _png(), "placement": _png()},
+              placement_mask_ref=ref)
+    assert r.status_code == 400 and r.json()["error_code"] == "BAD_PLACEMENT" and nb3["bodies"] == []
+
+
+def test_background_without_placement_keeps_the_frame_and_the_mask(client, nb3):
+    nb3["reply"] = Image.new("RGB", (1024, 768), NEW)
+    body = _post(client, "background", {"mask": _box_mask(400, 300, BED), "background": _png()}).json()
+    assert (body["width"], body["height"]) == (400, 300) and "mask_ref" not in body
+    assert "PLACEMENT" not in nb3["bodies"][0]["input"][0]["text"]
 
 
 def test_reframed_answer_is_flagged(client, nb3):
