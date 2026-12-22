@@ -14,7 +14,7 @@ and compositing helpers this module reuses):
   ``mask_ref``, which the fill step has to use;
 - ``/api/meli-scene/fill``       — a mattress, bedding and / or plush toys put
   into the bed, each optionally from the user's product photo and arranged like
-  on a second photo (bedding, toys). The new things overlap the frame, so the bed's own pixels
+  on a second photo (bedding, toys), or all of them from one photo (``set_image``). The new things overlap the frame, so the bed's own pixels
   cannot be locked here: the edit is confined to a box around the bed instead.
 """
 
@@ -112,10 +112,35 @@ def _layout_clause(item: str, slot: int, has_product: bool) -> str:
             "in the base photograph's own perspective.")
 
 
+def _set_clause(items: list[str], slot: int) -> str:
+    """Everything from one photo, usually of a styled bed, or of the products side by side."""
+    nouns = ["mattress" if i == "mattress" else _LAYOUT_NOUNS[i] for i in items]
+    parts = [
+        f"Image {slot} is one photograph of all these things. Take the real {', '.join(nouns)} "
+        "from it: the same shapes, colours, patterns and materials, the same number of pieces, "
+        "each of them once.",
+    ]
+    if "mattress" in items:
+        parts.append(f"The mattress may be hidden under the bedding in image {slot}, or missing "
+                     "there: then use a plain white one.")
+    loose = [_LAYOUT_NOUNS[i] for i in items if i in _LAYOUT_NOUNS]
+    if loose:
+        parts.append(
+            f"If image {slot} shows no {' or no '.join(loose)}, do not invent any. If it shows "
+            "the things in a bed, arrange them the same way: the same places (which end, which "
+            "side, on or against what), poses, overlaps, folds and size relative to the bed. If "
+            "it shows them laid out separately, make the bed with them neatly, pillows at the "
+            "headboard end.")
+    parts.append(f"Take nothing else from image {slot}: not its bed frame, room, other items, "
+                 "camera angle or light. Redraw everything in the base photograph's own perspective.")
+    return " ".join(parts)
+
+
 def build_fill_prompt(items: list[str], slots: dict[str, int], note: str = "",
-                      layouts: Optional[dict[str, int]] = None) -> str:
+                      layouts: Optional[dict[str, int]] = None, set_slot: int = 0) -> str:
     """Images in the turn: 1 = photo, 2 = mask, then per item its product photo
-    (``slots``: item → image number) and its arrangement photo (``layouts``)."""
+    (``slots``: item → image number) and its arrangement photo (``layouts``), or
+    one photo of everything (``set_slot``: its image number)."""
     layouts = layouts or {}
     parts = [
         "Furnish the wooden bed in this photograph. The base image is the photograph to edit; "
@@ -123,7 +148,8 @@ def build_fill_prompt(items: list[str], slots: dict[str, int], note: str = "",
         "Put into the bed:",
     ]
     for item in items:
-        line = f"- {_LAYOUT_NOUNS[item] if item in layouts else FILL_ITEMS[item]}"
+        own_words = item in layouts or (set_slot and item in _LAYOUT_NOUNS)
+        line = f"- {_LAYOUT_NOUNS[item] if own_words else FILL_ITEMS[item]}"
         if item in slots:
             line += (f". Use the real product from image {slots[item]}: the same shape, colours, "
                      "pattern and material; ignore that photograph's background and light")
@@ -134,10 +160,13 @@ def build_fill_prompt(items: list[str], slots: dict[str, int], note: str = "",
         if item in layouts:
             line += _layout_clause(item, layouts[item], item in slots)
         parts.append(line)
+    if set_slot:
+        parts.append(_set_clause(items, set_slot))
     missing = [name for key, name in (("mattress", "mattress"), ("bedding", "bedding"),
                                       ("plush", "toys")) if key not in items]
     if missing:
-        parts.append(f"Do not add any {' or '.join(missing)} the photograph does not already show.")
+        parts.append(f"Do not add any {' or '.join(missing)} the base photograph does not already show, "
+                     "even if another image shows them.")
     parts.append(
         "Everything lies inside the frame at true scale and in the photograph's perspective: "
         "rails, posts and bars in front of it stay in front and cover it. Match the "
@@ -364,8 +393,11 @@ async def scene_fill(
     plush_image: Optional[UploadFile] = File(None),
     bedding_layout: Optional[UploadFile] = File(None),
     plush_layout: Optional[UploadFile] = File(None),
+    set_image: Optional[UploadFile] = File(None),
 ):
-    """``image_ref`` (a background-step render) is used instead of ``image`` (the packshot)."""
+    """``image_ref`` (a background-step render) is used instead of ``image`` (the
+    packshot), and ``set_image`` (one photo of everything) instead of the photos
+    of the single items."""
     model = registry.resolve(model, retusz.SURFACE)
     err = retusz._check_common(api_key, model, image if image is not None else (image_ref or None))
     if err is not None:
@@ -392,7 +424,12 @@ async def scene_fill(
     references: list[tuple[str, Image.Image]] = []
     slots: dict[str, int] = {}
     layouts: dict[str, int] = {}
-    for item in chosen:
+    if set_image is not None:
+        try:
+            references.append(("set_reference", await _read(set_image, _REF_MAX_EDGE)))
+        except Exception:
+            return _validation_error("Nie udało się odczytać zdjęcia wypełnienia.", "BAD_ITEM_IMAGE")
+    for item in chosen if set_image is None else []:
         for kind, upload, target in (("reference", products[item], slots),
                                      ("layout", arrangements.get(item), layouts)):
             if upload is None:
@@ -404,5 +441,6 @@ async def scene_fill(
             target[item] = 2 + len(references)
     return await _edit(
         api_key=api_key, model=model, full=full, area=fill_area(bed), references=references,
-        prompt=build_fill_prompt(chosen, slots, note, layouts), summary=f"Meli Tła · {', '.join(chosen)}",
+        prompt=build_fill_prompt(chosen, slots, note, layouts, set_slot=3 if set_image is not None else 0),
+        summary=f"Meli Tła · {', '.join(chosen)}",
         task=f"scene:fill:{','.join(chosen)}", output_format=output_format, output_quality=output_quality)

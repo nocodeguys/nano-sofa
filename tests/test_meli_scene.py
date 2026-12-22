@@ -229,6 +229,29 @@ def test_fill_takes_look_and_arrangement_from_separate_photos(client, nb3):
     assert "exactly the toys image 4 shows, once each" in toy_line and "same number" not in toy_line and "a few" not in toy_line
 
 
+def test_fill_takes_everything_from_one_photo(client, nb3):
+    nb3["reply"] = Image.new("RGB", (1024, 768), NEW)
+    r = _post(client, "fill", {
+        "mask": _box_mask(400, 300, BED), "set_image": _png(color=(250, 0, 0)), "plush_image": _png(),
+    }, items="mattress,bedding,plush")
+    assert r.json()["success"]
+    content = nb3["bodies"][0]["input"]
+    # The one photo replaces the photos of single items.
+    assert len(content) == 4 and _decode(content[3]).convert("RGB").getpixel((5, 5))[0] > 240
+    prompt = content[0]["text"]
+    assert "the real mattress, bedding, plush toys from it" in prompt and "Image 3 is one photograph" in prompt
+    assert "no bedding or no plush toys, do not invent" in prompt and "a few plush" not in prompt
+    assert "Do not add any" not in prompt
+
+
+def test_only_the_chosen_things_are_taken_from_the_one_photo(client, nb3):
+    nb3["reply"] = Image.new("RGB", (1024, 768), NEW)
+    _post(client, "fill", {"mask": _box_mask(400, 300, BED), "set_image": _png()}, items="bedding")
+    prompt = nb3["bodies"][0]["input"][0]["text"]
+    assert "the real bedding from it" in prompt and "mattress may be hidden" not in prompt
+    assert "Do not add any mattress or toys the base photograph does not already show, even if another" in prompt
+
+
 def test_photo_of_an_item_that_is_not_chosen_is_not_sent(client, nb3):
     nb3["reply"] = Image.new("RGB", (1024, 768), NEW)
     _post(client, "fill", {"mask": _box_mask(400, 300, BED), "plush_layout": _png()}, items="mattress")
