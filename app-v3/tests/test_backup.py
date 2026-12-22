@@ -42,8 +42,8 @@ def test_copy_and_bring_back(client, upload, run_jobs, data, bucket):
 
     batch = order(client, [upload("Łóżko Aria.jpg"), upload("Drugie.jpg")])
     run_jobs()
-    first, _second = read(client, batch)["items"]
-    judge(client, batch, first, "accepted")
+    first, second = read(client, batch)["items"]  # the first has no verdict, like every photo of the studio
+    judge(client, batch, second, "rejected")
     result = Path(first["steps"][-1]["result"]["image_url"]).name
 
     note = backup.run()

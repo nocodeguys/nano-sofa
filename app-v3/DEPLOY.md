@@ -216,9 +216,9 @@ readable names, so you can open them without this app.
 
 | Copied | **Not** copied |
 |---|---|
-| every photo you uploaded | photos nobody marked as accepted |
-| photos marked as **accepted** | rejected photos, masks |
-| fabric and scene photos of the catalogue | photos imported from the old app, until you accept them |
+| every photo you uploaded | rejected photos |
+| every finished photo and film, also the ones from the old app | photos that were made again (only the newest is copied) |
+| fabric and scene photos of the catalogue | masks, middle steps, tests of the catalogue |
 
 1. Make a **private** bucket and a key that may read **and** write.
 2. Fill in the variables in **both** apps:

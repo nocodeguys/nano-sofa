@@ -4,8 +4,9 @@
     python -m nano.backup              copy now what is not copied yet
     python -m nano.backup --restore    bring missing files back from the storage
 
-Copied every night: uploaded originals, accepted photos and films, catalogue
-pictures. They are plain files with names a person can read:
+Copied every night: uploaded originals, finished photos and films, catalogue
+pictures. Not copied: rejected and replaced photos, masks, middle steps, tests of
+the catalogue. They are plain files with names a person can read:
 
     originals/2026-12/lozko-aria--<first 16 signs of its content hash>.jpg
     results/2026-12/meli-scene/nowa-kolekcja--<batch>/lozko-aria--<file name>.jpg
@@ -36,7 +37,19 @@ from nano import cleanup, storage
 from nano.backup_store import Store, StoreError
 from nano.db import session_scope
 from nano.engine import snapshot
-from nano.models import ACCEPTED, DONE, PUBLISHED, AppState, CatalogueVersion, Item, Step, StoredFile, Upload, now
+from nano.models import (
+    DONE,
+    PUBLISHED,
+    REJECTED,
+    AppState,
+    Batch,
+    CatalogueVersion,
+    Item,
+    Step,
+    StoredFile,
+    Upload,
+    now,
+)
 from nano.settings import get_settings
 
 log = logging.getLogger("nano.backup")
@@ -104,12 +117,15 @@ def _waiting_originals(session: Session) -> list[Copy]:
 
 
 def _waiting_results(session: Session) -> list[Copy]:
-    """Accepted photos: only the finished picture, no masks and no middle steps."""
+    """Every photo the nightly clean-up also keeps. Most pages have no "accept" button,
+    so a photo without a verdict is as good as an accepted one."""
     query = (
         sa.select(StoredFile, Step)
         .join(Step, Step.id == StoredFile.step_id)
         .join(Item, Item.id == Step.item_id)
-        .where(Item.verdict == ACCEPTED, Step.status == DONE, Step.superseded.is_(False))
+        .join(Batch, Batch.id == Step.batch_id)
+        .where(Item.verdict != REJECTED, Batch.kind != cleanup.TEST_KIND)
+        .where(Step.status == DONE, Step.superseded.is_(False))
         .where(StoredFile.role.in_(("result", "import")), StoredFile.backed_up_at.is_(None))
         .where(StoredFile.deleted_at.is_(None))
         .options(selectinload(Step.batch), selectinload(Step.item).selectinload(Item.steps))

@@ -44,12 +44,12 @@ class Settings(BaseSettings):
     max_batch_photos: int = 200
     max_upload_mb: int = 40
 
-    # How long files stay (days). Originals and accepted pictures: until the batch is deleted.
+    # How long files stay (days). Originals and finished pictures: until the batch is deleted.
     keep_intermediate_days: int = 30
     keep_test_days: int = 7
     disk_warn_percent: int = 80
 
-    # Nightly copy of originals and accepted pictures (S3-type storage). Empty = off.
+    # Nightly copy of originals and finished pictures (S3-type storage). Empty = off.
     backup_s3_endpoint: str = ""
     backup_s3_region: str = "auto"
     backup_s3_bucket: str = ""

@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import sqlalchemy as sa
 
 from conftest import ROOT, bed_photo
 
@@ -106,7 +107,25 @@ def _stamp(text: str) -> float:
     return datetime.fromisoformat(text).timestamp()
 
 
-def test_the_old_catalogue_becomes_a_version(client, old, capsys):
+@pytest.fixture
+def nothing_published(client):
+    """Only the catalogue the app starts with, whatever the tests before this one published."""
+    from nano.db import session_scope
+    from nano.models import PUBLISHED, TEST, CatalogueVersion
+
+    with session_scope() as session:
+        _first, *later = session.scalars(
+            sa.select(CatalogueVersion).where(CatalogueVersion.status == PUBLISHED).order_by(CatalogueVersion.id)
+        ).all()
+        hidden = [v.id for v in later]
+        for version in later:
+            version.status = TEST
+    yield
+    with session_scope() as session:
+        session.execute(sa.update(CatalogueVersion).where(CatalogueVersion.id.in_(hidden)).values(status=PUBLISHED))
+
+
+def test_the_old_catalogue_becomes_a_version(client, old, nothing_published, capsys):
     from nano import catalogue
     from nano.db import session_scope
     from nano.import_old.__main__ import run
