@@ -5,12 +5,13 @@ Nano Banana 3 with the user's own Google key (see studio/retusz.py, whose mask
 and compositing helpers this module reuses):
 
 - ``/api/meli-scene/mask``       — the bed (white) against everything else;
-- ``/api/meli-scene/background`` — a hard-mask edit of everything BUT the bed:
-  the user's background photo is redrawn around it. The bed's original pixels
-  are laid back over the answer at the photo's full resolution, so the product
-  never changes. An optional placement photo (a bed standing in a room) sets
-  where the bed stands: the packshot's bed is scaled and moved, never redrawn,
-  into that photo's frame before the edit (``place_bed``);
+- ``/api/meli-scene/background`` — the bed's original pixels pasted into the
+  user's photo of an empty room, for every packshot at the same width, centre
+  and floor line (``place``). The model is asked for the shadows only, and only
+  the shadows are taken from its answer: left to redraw the room it stretched
+  the legs down to its own floor, differently each time (see
+  studio/bed_placement.py). The bed has moved, so the answer carries its new
+  ``mask_ref``, which the fill step has to use;
 - ``/api/meli-scene/fill``       — a mattress, bedding and / or plush toys put
   into the bed, each optionally from the user's product photo and arranged like
   on a second photo (bedding, toys). The new things overlap the frame, so the bed's own pixels
@@ -21,13 +22,13 @@ from __future__ import annotations
 
 import asyncio
 import io
-from typing import Optional
+from typing import Callable, Optional
 
 from fastapi import APIRouter, File, Form, UploadFile
 from PIL import Image, ImageChops, ImageOps
 
 from app.core.model_registry import registry
-from studio import nb3_client, retusz
+from studio import bed_placement, nb3_client, retusz
 from studio.errors import _validation_error
 from studio.media import _parse_quality
 
@@ -42,12 +43,6 @@ _REF_MAX_EDGE = 2048
 # Fill box around the bed: toys and pillows may stick out above the frame.
 _FILL_MARGIN = 0.04
 _FILL_MARGIN_TOP = 0.12
-
-# Placement: the bed keeps at least this share of the frame free around it, and
-# touching this close to the packshot's edge it may be cut off by it.
-_FRAME_MARGIN = 0.02
-_CUT_MARGIN = 0.004
-_EMPTY = (232, 232, 232)      # around the moved bed, all of it repainted
 
 FILL_ITEMS = {
     "mattress": "a mattress that fits the inside of the bed frame exactly and lies flat on its slats",
@@ -79,36 +74,22 @@ def _note(note: str) -> list[str]:
     return [f"Additional instruction: {note}"] if note else []
 
 
-def build_background_prompt(note: str = "", *, placement: bool = False) -> str:
-    """Images in the turn: 1 = packshot, 2 = mask, 3 = the background photo and,
-    with ``placement``, 4 = a photo of how a bed stands in a room."""
-    placed = [
-        "The flat grey around the bed is empty space: fill it with the setting right up to "
-        "every edge of the frame.",
-        "PLACEMENT (image 4, the last photograph): it shows how the bed has to stand in the "
-        "room. Arrange the setting around the bed the same way: the same side of the bed "
-        "against or facing the wall, the same distance from the wall, corner and window, the "
-        "same amount of floor in front of it, the same neighbouring furniture positions where "
-        "the setting has such furniture. Take only this placement from image 4: how the place "
-        "looks comes from image 3, and the bed, bedding and toys of image 4 must not appear. "
-        "The bed of the base photograph is the only bed in the result.",
-    ] if placement else []
+def build_shadow_prompt() -> str:
+    """Images in the turn: 1 = the bed pasted into the room, 2 = the mask."""
     return "\n".join([
-        "Replace the background of this product photograph of a wooden bed. The base image is "
-        "the photograph to edit; the mask marks the only area you may change (white): "
-        "everything around the bed and everything visible through its openings.",
-        "NEW BACKGROUND (image 3, the photograph right after the mask): put the bed into that "
-        "setting. Keep the setting recognisable as the same place: the same wall, floor, "
-        "materials, colours, decor and light. Redraw it in the base photograph's own camera "
-        "height, perspective and scale, so that the bed stands flat on the floor of the "
-        "setting. If image 3 shows furniture where the bed has to stand, leave it out.",
-        *placed,
-        "Cast soft, natural contact shadows from the bed onto the floor and wall, following "
-        "the light of the setting; remove the shadows of the old background.",
-        "The bed stays exactly as photographed: same position, size, shape, wood colour and "
-        "grain. Do not add a mattress, bedding, toys or anything else in or on the bed, and "
-        "no text.",
-        *_note(note),
+        "This picture was assembled from two photographs: a wooden bed was cut out and placed "
+        "into a photograph of a room, so it casts no shadow yet. Add the missing shadows. The "
+        "base image is the picture to edit; the mask marks the only area you may change "
+        "(white): the room around the bed and what is visible through its openings.",
+        "Add a dark, narrow contact shadow where each leg, drawer or rail meets or nearly "
+        "meets the floor, a soft shadow on the floor under the whole bed, and a faint, wide "
+        "shadow of the frame on the floor and wall behind it. Follow the direction and "
+        "softness of the light in the room.",
+        "Change nothing else. The room stays identical: the same wall, wallpaper motifs, floor "
+        "boards, furniture and decor in the same places, the same colours and exposure. The bed "
+        "stays exactly as it is, in the same place and size; its legs end where they end now — "
+        "do not lengthen them and do not add legs, feet, a mattress, bedding, toys or text.",
+        "Keep exactly the same framing and proportions.",
     ])
 
 
@@ -195,53 +176,6 @@ def fill_area(bed: Image.Image) -> Image.Image:
     return area
 
 
-def bed_box(mask: Image.Image) -> Optional[tuple[float, float, float, float]]:
-    """The bed's box as shares of the frame, stray specks of the mask ignored."""
-    small = mask.convert("L")
-    small.thumbnail((256, 256), Image.BOX)
-    box = small.point(lambda v: 255 if v > 127 else 0).getbbox() or small.getbbox()
-    if box is None:
-        return None
-    return (box[0] / small.width, box[1] / small.height, box[2] / small.width, box[3] / small.height)
-
-
-def place_bed(full: Image.Image, bed: Image.Image, pattern: Image.Image) -> tuple[Image.Image, Image.Image, bool]:
-    """The packshot's bed moved into the frame of the placement photo, whose bed
-    mask is ``pattern``: the frame takes that photo's proportions, the bed its
-    width, its horizontal centre and the height of its feet. Matching the width
-    keeps the scale even when a tall house bed follows a low one. The bed is
-    only ever scaled down, and shrunk further if it would leave the frame.
-
-    Returns (photo on flat grey, bed mask at the same size, whether the bed
-    touches the packshot's edge and so may have been cut off by it)."""
-    x0, y0, x1, y1 = bed_box(bed)
-    px0, _py0, px1, py1 = bed_box(pattern)
-    ratio = pattern.width / pattern.height
-    bed_w, bed_h = (x1 - x0) * full.width, (y1 - y0) * full.height
-    # Everything below in units of the new frame's height.
-    margin = _FRAME_MARGIN
-    feet = min(py1, 1 - margin)
-    width = min((px1 - px0) * ratio, ratio - 2 * margin, max(feet - margin, 0.1) * bed_w / bed_h)
-    centre = min(max((px0 + px1) / 2 * ratio, margin + width / 2), ratio - margin - width / 2)
-    # The photo's own size, or smaller when the bed would have to be enlarged.
-    height = min(max(full.size) / max(ratio, 1.0), bed_w / width)
-    scale = width * height / bed_w
-    frame = (max(1, round(ratio * height)), max(1, round(height)))
-    size = (max(1, round(full.width * scale)), max(1, round(full.height * scale)))
-    left = round(centre * height - (x0 + x1) / 2 * size[0])
-    top = round(feet * height - y1 * size[1])
-
-    mask = Image.new("L", frame, 0)
-    mask.paste(nb3_client.binarize_mask(bed, size), (left, top))
-    moved = Image.new("RGB", frame, _EMPTY)
-    moved.paste(full.resize(size, Image.LANCZOS), (left, top))
-    # Only the bed is kept (plus a thin rim): no edge of the old photo to copy.
-    rim = nb3_client.binarize_mask(mask, frame, grow_px=_EDGE_PX)
-    canvas = Image.composite(moved, Image.new("RGB", frame, _EMPTY), rim)
-    cut = min(x0, y0, 1 - x1, 1 - y1) < _CUT_MARGIN
-    return canvas, mask, cut
-
-
 async def _load_mask(mask: Optional[UploadFile], mask_ref: str, size: tuple[int, int]):
     """(bed mask at ``size``, None) or (None, validation error)."""
     try:
@@ -265,9 +199,11 @@ async def _load_mask(mask: Optional[UploadFile], mask_ref: str, size: tuple[int,
 
 async def _edit(*, api_key: str, model: str, full: Image.Image, area: Image.Image,
                 references: list[tuple[str, Image.Image]], prompt: str, summary: str, task: str,
-                output_format: str, output_quality: str):
-    """One hard-mask edit of ``full`` inside ``area`` (white), original pixels
-    outside it, back at the photo's own size."""
+                output_format: str, output_quality: str,
+                merge: Optional[Callable[[Image.Image], tuple[Image.Image, str]]] = None):
+    """One hard-mask edit of ``full`` inside ``area`` (white), back at the
+    photo's own size with the original pixels outside the area. ``merge``
+    replaces that: the model's answer → (the final image, a warning)."""
     base = nb3_client.fit_for_mask_edit(full)
     binary = nb3_client.binarize_mask(area, base.size)
     images = [nb3_client.InputImage(base, "base_image"),
@@ -284,8 +220,12 @@ async def _edit(*, api_key: str, model: str, full: Image.Image, area: Image.Imag
         return retusz._no_image()
     edited = result.images[0].convert("RGB")
     drift = abs((edited.width / edited.height) / (full.width / full.height) - 1)
-    feather = max(1, round(max(full.size) / max(base.size)))
-    final = await asyncio.to_thread(retusz.composite_inside_mask, full, edited, area, feather)
+    warning = ""
+    if merge is not None:
+        final, warning = await asyncio.to_thread(merge, edited)
+    else:
+        feather = max(1, round(max(full.size) / max(base.size)))
+        final = await asyncio.to_thread(retusz.composite_inside_mask, full, edited, area, feather)
     generation_id, master, cost = await asyncio.to_thread(
         retusz._persist, final, model=model, size=size, prompt=prompt, summary=summary,
         sources=[("base_image", base), ("mask", binary), *references],
@@ -301,7 +241,7 @@ async def _edit(*, api_key: str, model: str, full: Image.Image, area: Image.Imag
         "format": fmt, "cost": cost, "elapsed_ms": result.elapsed_ms, "model": model,
         "width": final.width, "height": final.height,
         "warning": ("Model zmienił proporcje kadru — sprawdź krawędzie łóżka albo ponów to zdjęcie."
-                    if drift > _RATIO_TOLERANCE else ""),
+                    if drift > _RATIO_TOLERANCE else warning),
     }
 
 
@@ -353,59 +293,52 @@ async def scene_background(
     api_key: str = Form(""),
     model: str = Form(""),
     mask_ref: str = Form(""),
-    note: str = Form(""),
+    place: str = Form(""),
     output_format: str = Form("jpg"),
     output_quality: str = Form("92"),
-    placement_mask_ref: str = Form(""),
     image: Optional[UploadFile] = File(None),
     mask: Optional[UploadFile] = File(None),
     background: Optional[UploadFile] = File(None),
-    placement: Optional[UploadFile] = File(None),
 ):
-    """``placement``: a photo of a bed standing the way this one should, with its
-    bed mask from /api/meli-scene/mask (one call serves the whole batch). The
-    bed then moves in the frame, so the answer carries its new ``mask_ref``."""
+    """``place``: "width,centre,floor line" as shares of the frame, the same for
+    the whole batch; without it the bed keeps its place on the packshot."""
     model = registry.resolve(model, retusz.SURFACE)
     err = retusz._check_common(api_key, model, image)
     if err is not None:
         return err
     if background is None:
         return _validation_error("Wgraj zdjęcie tła (krok 2).", "MISSING_BACKGROUND")
+    spot = bed_placement.parse_place(place) if place else None
+    if place and spot is None:
+        return _validation_error("Nieprawidłowe ustawienie łóżka w kadrze.", "BAD_PLACE")
     try:
         full = await _read(image)
     except Exception:
         return _validation_error("Nie udało się odczytać zdjęcia.", "BAD_INPUT_IMAGE")
     try:
-        setting = await _read(background, _REF_MAX_EDGE)
+        room = await _read(background)
     except Exception:
         return _validation_error("Nie udało się odczytać zdjęcia tła.", "BAD_BACKGROUND")
     bed, err = await _load_mask(mask, mask_ref, nb3_client.fit_for_mask_edit(full).size)
     if err is not None:
         return err
-    references = [("background_reference", setting)]
-    cut = False
-    if placement is not None:
-        pattern_path = retusz._resolve_mask_ref(placement_mask_ref)
-        try:
-            references.append(("placement_reference", await _read(placement, _REF_MAX_EDGE)))
-            pattern = Image.open(pattern_path).convert("L")
-        except Exception:
-            pattern = None
-        if pattern is None or bed_box(pattern) is None:
-            return _validation_error(
-                "Nie udało się odczytać łóżka ze zdjęcia wzoru ustawienia — spróbuj ponownie "
-                "albo wybierz inne zdjęcie.", "BAD_PLACEMENT")
-        full, bed, cut = await asyncio.to_thread(place_bed, full, bed, pattern)
-    area = nb3_client.binarize_mask(ImageChops.invert(bed), bed.size, grow_px=_EDGE_PX)
-    if area.getbbox() is None:
+    if ImageChops.invert(bed).getbbox() is None:
         return _validation_error("Maska obejmuje cały kadr — nie ma tła do zmiany.", "FULL_MASK")
+    if bed_placement.bed_box(bed) is None:
+        return _validation_error("Maska jest prawie pusta — zaznacz łóżko ponownie (krok 1).", "EMPTY_MASK")
+    canvas, placed, cut = await asyncio.to_thread(bed_placement.place_bed, full, bed, room, spot)
+
+    def shade(answer: Image.Image) -> tuple[Image.Image, str]:
+        final, shaded = bed_placement.shade_room(canvas, answer, placed)
+        return final, "" if shaded else "Model nie dodał cieni pod łóżkiem — ponów to zdjęcie."
+
     result = await _edit(
-        api_key=api_key, model=model, full=full, area=area, references=references,
-        prompt=build_background_prompt(note, placement=placement is not None),
-        summary="Meli Tła · tło", task="scene:background",
-        output_format=output_format, output_quality=output_quality)
-    if placement is not None and isinstance(result, dict):
-        path = await asyncio.to_thread(retusz._save_mask, bed)
+        api_key=api_key, model=model, full=canvas,
+        area=nb3_client.binarize_mask(ImageChops.invert(placed), placed.size, grow_px=_EDGE_PX),
+        references=[], prompt=build_shadow_prompt(), summary="Meli Tła · tło", task="scene:background",
+        output_format=output_format, output_quality=output_quality, merge=shade)
+    if isinstance(result, dict):
+        path = await asyncio.to_thread(retusz._save_mask, placed)
         result["mask_ref"] = path.name
         if cut:
             result["warning"] = " ".join(filter(None, [

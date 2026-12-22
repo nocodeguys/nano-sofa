@@ -37,6 +37,27 @@ def test_page_is_served(client):
     assert client.get("/meli-scene").status_code == 200
 
 
+ROOM = (120, 160, 220)
+
+
+def _bright(image) -> tuple[float, float, float, float]:
+    """The wood-coloured bed on a blue room: its box as shares of the frame."""
+    red = image.split()[0].point(lambda v: 255 if v > 160 else 0).getbbox()
+    return red[0] / image.width, red[1] / image.height, red[2] / image.width, red[3] / image.height
+
+
+def _unchanged(body) -> Image.Image:
+    """The model gives the picture back as it got it."""
+    return _decode(body["input"][1]).convert("RGB")
+
+
+def _background(client, nb3, bed=BED, packshot=None, size=(400, 300), reply=_unchanged, room=(600, 300), **data):
+    nb3["reply"] = reply
+    return _post(client, "background", {
+        "image": packshot or _box_photo(*size, bed), "mask": _box_mask(*size, bed),
+        "background": _png(*room, color=ROOM)}, **data)
+
+
 def test_mask_then_background_by_mask_ref(client, nb3):
     nb3["reply"] = lambda body: _half_white(1024, 768)
     r = _post(client, "mask").json()
@@ -44,96 +65,128 @@ def test_mask_then_background_by_mask_ref(client, nb3):
     prompt = nb3["bodies"][0]["input"][0]["text"]
     assert "wooden bed" in prompt and "upholster" not in prompt
 
-    nb3["reply"] = Image.new("RGB", (1024, 768), NEW)
-    out = _post(client, "background", {"background": _png(color=(1, 2, 3))}, mask_ref=r["mask_ref"])
-    image = _saved(nb3, out.json())
-    assert image.getpixel((380, 150)) == WOOD and image.getpixel((20, 150)) == NEW
+    nb3["reply"] = _unchanged
+    out = _post(client, "background", {"background": _png(color=ROOM)}, mask_ref=r["mask_ref"]).json()
+    assert out["success"] and out["mask_ref"] != r["mask_ref"]
 
 
-def test_background_edits_all_but_the_bed_and_keeps_its_pixels(client, nb3):
-    nb3["reply"] = Image.new("RGB", (1024, 768), NEW)
-    r = _post(client, "background", {"mask": _box_mask(400, 300, BED), "background": _png(color=(1, 2, 3))})
-    body = r.json()
-    assert body["success"] and body["warning"] == "" and (body["width"], body["height"]) == (400, 300)
+def test_room_and_bed_keep_their_pixels_whatever_the_model_paints(client, nb3):
+    """The bug this guards: the model painted longer legs and its own room."""
+    def repaint(body):
+        image = _unchanged(body)
+        w, h = image.size
+        x0, _y0, _x1, y1 = _bright(image)
+        # A leg stretched to the bottom, and a lighter patch of wall.
+        image.paste(WOOD, (round(x0 * w), round(y1 * h), round((x0 + .05) * w), h))
+        image.paste((250, 250, 250), (0, 0, w // 6, h // 6))
+        return image
+
+    body = _background(client, nb3, reply=repaint, place="0.4,0.5,0.8").json()
     image = _saved(nb3, body)
-    assert image.getpixel((200, 175)) == WOOD
-    assert image.getpixel((20, 20)) == NEW
-    _text, base, mask, setting = nb3["bodies"][0]["input"]
-    assert (_role(base), _role(mask), _role(setting)) == ("base_image", "mask", None)
+    assert _bright(image) == pytest.approx((.3, .2, .7, .8), abs=.012)
+    w, h = image.size
+    for x, y in ((.05, .05), (.32, .9), (.95, .5)):
+        assert image.getpixel((int(x * w), int(y * h))) == pytest.approx(ROOM, abs=2)
+    assert image.getpixel((w // 2, h // 2)) == pytest.approx(WOOD, abs=2)
+    text, base, mask = nb3["bodies"][0]["input"]
+    assert (_role(base), _role(mask)) == ("base_image", "mask")
+    assert "do not lengthen them" in text["text"]
     sent = _decode(mask).convert("L")
     assert sent.size == _decode(base).size
     assert sent.getpixel((sent.width // 2, sent.height // 2)) == 0 and sent.getpixel((5, 5)) == 255
 
 
-def _place(client, nb3, bed, pattern, packshot=None, **extra):
-    """One background call with a placement photo whose bed mask is ``pattern``."""
-    (nb3["tmp"] / "p_mask.png").write_bytes(pattern)
-    nb3["reply"] = lambda body: Image.new("RGB", _decode(body["input"][1]).size, NEW)
-    return _post(client, "background", {
-        "image": packshot or _png(), "mask": bed, "background": _png(color=(1, 2, 3)), "placement": _png(800, 400),
-    }, placement_mask_ref="p_mask.png", **extra)
+def test_shadows_of_the_answer_are_kept_and_never_fall_on_the_bed(client, nb3):
+    def shade(body):
+        image = _unchanged(body)
+        w, h = image.size
+        dark = image.point(lambda v: v * 6 // 10)
+        image.paste(dark.crop((w // 4, h // 2, 3 * w // 4, int(.9 * h))), (w // 4, h // 2))
+        return image
 
-
-def test_placement_photo_moves_the_bed_into_its_frame(client, nb3):
-    # Bed on the packshot: x 100–300, y 100–250 of 400×300. On the placement
-    # photo (2:1): x 10–40 %, feet at 80 %.
-    packshot = _box_photo(400, 300, BED)
-    r = _place(client, nb3, _box_mask(400, 300, BED), _box_mask(800, 400, (80, 160, 320, 320)), packshot)
-    body = r.json()
-    assert body["success"] and body["warning"] == ""
-    assert body["width"] / body["height"] == pytest.approx(2, abs=0.02)
+    body = _background(client, nb3, reply=shade, place="0.4,0.5,0.8").json()
+    assert body["warning"] == ""
     image = _saved(nb3, body)
-    red = Image.eval(image.split()[0], lambda v: 255 if v > 100 else 0).getbbox()
     w, h = image.size
-    assert red[0] / w == pytest.approx(.10, abs=.02) and red[2] / w == pytest.approx(.40, abs=.02)
-    assert red[3] / h == pytest.approx(.80, abs=.02)
-    # Never stretched: the bed keeps its 4:3 shape.
-    assert (red[2] - red[0]) / (red[3] - red[1]) == pytest.approx(200 / 150, abs=.06)
-    # Its new mask is what the fill step has to use.
-    moved = Image.open(nb3["tmp"] / body["mask_ref"])
-    assert moved.size == image.size and moved.getpixel((w // 4, int(h * .7))) == 255
-    content = nb3["bodies"][0]["input"]
-    assert len(content) == 5 and "PLACEMENT (image 4" in content[0]["text"]
-    # The old photo's surroundings are gone from what the model sees.
-    assert _decode(content[1]).convert("RGB").getpixel((3, 3)) == (232, 232, 232)
+    under = image.getpixel((w // 2, int(.83 * h)))
+    assert under == pytest.approx(tuple(v * .6 for v in ROOM), abs=6)
+    assert image.getpixel((w // 2, int(.7 * h))) == pytest.approx(WOOD, abs=2)
+    assert image.getpixel((w // 20, h // 20)) == pytest.approx(ROOM, abs=2)
 
 
-def test_tall_bed_is_shrunk_to_stay_in_the_placement_frame():
-    from studio.meli_scene import bed_box, place_bed
+def test_answer_without_shadows_is_flagged(client, nb3):
+    assert "nie dodał cieni" in _background(client, nb3, place="0.4,0.5,0.8").json()["warning"]
+
+
+def test_different_packshots_end_up_at_the_same_place_and_scale(client, nb3):
+    """Two framings of a 4:3 bed and a taller one → one width, centre and floor
+    line, the room's proportions, and no bed stretched."""
+    shots = [((400, 300), (100, 100, 300, 250)), ((600, 400), (20, 40, 420, 340)), ((400, 400), (150, 60, 350, 360))]
+    for size, bed in shots:
+        body = _background(client, nb3, bed, size=size, place="0.3,0.4,0.9").json()
+        image = _saved(nb3, body)
+        assert body["width"] / body["height"] == pytest.approx(2, abs=.02)
+        x0, y0, x1, y1 = _bright(image)
+        assert (x0, x1, y1) == pytest.approx((.25, .55, .9), abs=.012)
+        shape = (x1 - x0) * image.width / ((y1 - y0) * image.height)
+        assert shape == pytest.approx((bed[2] - bed[0]) / (bed[3] - bed[1]), rel=.04)
+        # The fill step works on the moved bed.
+        moved = Image.open(nb3["tmp"] / body["mask_ref"])
+        assert moved.getpixel((int(.4 * moved.width), int(.85 * moved.height))) == 255
+
+
+def test_packshots_of_one_size_give_files_of_one_size(client, nb3):
+    """Beds at 50 % and 45 % of their frames, both placed at 50 %."""
+    sizes = [_saved(nb3, _background(client, nb3, bed, room=(400, 300), place="0.5,0.5,0.9").json()).size
+             for bed in (BED, (110, 100, 290, 250))]
+    assert sizes == [(400, 300), (400, 300)]
+
+
+def test_without_a_place_the_bed_stays_where_the_packshot_has_it(client, nb3):
+    image = _saved(nb3, _background(client, nb3, room=(400, 300)).json())
+    assert image.size == (400, 300)
+    assert _bright(image) == pytest.approx((.25, 1 / 3, .75, 250 / 300), abs=.01)
+
+
+def test_bed_that_would_leave_the_frame_is_shrunk_to_fit():
+    from studio.bed_placement import Place, bed_box, place_bed
 
     tall = Image.new("L", (300, 600), 0)
     tall.paste(255, (30, 30, 270, 570))
-    low = Image.new("L", (800, 400), 0)
-    low.paste(255, (80, 240, 720, 360))
-    canvas, mask, cut = place_bed(Image.new("RGB", (300, 600), WOOD), tall, low)
+    canvas, mask, cut = place_bed(Image.new("RGB", (300, 600), WOOD), tall, Image.new("RGB", (800, 400), ROOM),
+                                  Place(.8, .5, .9))
     x0, y0, x1, y1 = bed_box(mask)
     assert y0 >= .01 and y1 == pytest.approx(.9, abs=.02) and not cut
     assert (x0 + x1) / 2 == pytest.approx(.5, abs=.02)
     assert canvas.size == mask.size and max(canvas.size) <= 600
 
 
-def test_bed_touching_the_packshot_edge_is_flagged_when_moved(client, nb3):
-    r = _place(client, nb3, _box_mask(400, 300, (0, 100, 300, 250)), _box_mask(800, 400, (80, 160, 320, 320)))
+def test_old_backdrop_does_not_frame_the_bed(client, nb3):
+    """The packshot's black backdrop bleeds into the bed's rim."""
+    packshot = Image.new("RGB", (400, 300), (0, 0, 0))
+    packshot.paste((100, 95, 90), BED)
+    packshot.paste(WOOD, (BED[0] + 1, BED[1] + 1, BED[2] - 1, BED[3] - 1))
+    buf = io.BytesIO()
+    packshot.save(buf, format="PNG")
+    image = _saved(nb3, _background(client, nb3, packshot=buf.getvalue(), room=(400, 300)).json())
+    row = [image.getpixel((x, 175)) for x in range(90, 115)]
+    assert min(p[0] for p in row) >= ROOM[0] - 3 and min(p[1] for p in row) >= ROOM[1] - 3
+
+
+def test_bed_touching_the_packshot_edge_is_flagged(client, nb3):
+    r = _background(client, nb3, (0, 100, 300, 250), place="0.4,0.5,0.8")
     assert "dotyka krawędzi" in r.json()["warning"]
 
 
-@pytest.mark.parametrize("ref", ["", "gone_mask.png", "../../etc/x_mask.png"])
-def test_placement_without_its_mask_is_refused(client, nb3, ref):
-    r = _post(client, "background", {"mask": _box_mask(400, 300, BED), "background": _png(), "placement": _png()},
-              placement_mask_ref=ref)
-    assert r.status_code == 400 and r.json()["error_code"] == "BAD_PLACEMENT" and nb3["bodies"] == []
-
-
-def test_background_without_placement_keeps_the_frame_and_the_mask(client, nb3):
-    nb3["reply"] = Image.new("RGB", (1024, 768), NEW)
-    body = _post(client, "background", {"mask": _box_mask(400, 300, BED), "background": _png()}).json()
-    assert (body["width"], body["height"]) == (400, 300) and "mask_ref" not in body
-    assert "PLACEMENT" not in nb3["bodies"][0]["input"][0]["text"]
+@pytest.mark.parametrize("place", ["x", "0.5,0.5", "0,0.5,0.9", "0.5,0.5,1.2", "nan,0.5,0.9"])
+def test_bad_place_is_refused(client, nb3, place):
+    r = _background(client, nb3, place=place)
+    assert r.status_code == 400 and r.json()["error_code"] == "BAD_PLACE" and nb3["bodies"] == []
 
 
 def test_reframed_answer_is_flagged(client, nb3):
     nb3["reply"] = Image.new("RGB", (1024, 1024), NEW)
-    r = _post(client, "background", {"mask": _box_mask(400, 300, BED), "background": _png()})
+    r = _post(client, "fill", {"mask": _box_mask(400, 300, BED)}, items="mattress")
     assert "proporcje" in r.json()["warning"]
 
 
