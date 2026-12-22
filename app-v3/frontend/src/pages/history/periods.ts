@@ -3,10 +3,18 @@ import type { CostLine } from "@/api/history";
 
 export type Range = "30" | "month" | "year" | "all" | "own";
 
-/** 2026-12-05 in the person's own time zone. */
-export function isoDay(date: Date): string {
+function isoDay(date: Date): string {
   const two = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+
+/** The day it is in Poland: the server counts days there, whatever the clock of this computer says. */
+export function dayInPoland(now: Date): Date {
+  const [year = 0, month = 1, day = 1] = now
+    .toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" }) // 2026-12-05
+    .split("-")
+    .map(Number);
+  return new Date(year, month - 1, day);
 }
 
 export function rangeDays(range: Range, today: Date): { first_day?: string; last_day?: string } {

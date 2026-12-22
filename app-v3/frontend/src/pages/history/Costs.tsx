@@ -5,7 +5,7 @@ import { kindLabel } from "@/lib/kinds";
 import { Choice, ErrorBox, Spinner } from "@/ui/bits";
 import { useParam } from "@/ui/RenderBrowser";
 import { CostChart } from "./CostChart";
-import { periodLabel, type Range, rangeDays, withEmptyPeriods } from "./periods";
+import { dayInPoland, periodLabel, type Range, rangeDays, withEmptyPeriods } from "./periods";
 
 const RANGES: { value: Range; label: string }[] = [
   { value: "30", label: "ostatnie 30 dni" },
@@ -22,7 +22,7 @@ export default function Costs() {
   const days =
     range === "own"
       ? { first_day: params.get("od") || undefined, last_day: params.get("do") || undefined }
-      : rangeDays(range, new Date());
+      : rangeDays(range, dayInPoland(new Date()));
   const longRange = range === "year" || range === "all";
   const by = (params.get("po") ?? (longRange ? "month" : "day")) === "month" ? "month" : "day";
   const costs = useCosts({

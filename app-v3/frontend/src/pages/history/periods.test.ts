@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { rangeDays, roundTop, withEmptyPeriods } from "./periods";
+import { dayInPoland, rangeDays, roundTop, withEmptyPeriods } from "./periods";
 
 const line = (key: string, cost: number) => ({ key, label: key, cost, renders: 1, failed: 0 });
 
@@ -25,6 +25,13 @@ test("ranges end today", () => {
   expect(rangeDays("month", today).first_day).toBe("2026-03-01");
   expect(rangeDays("year", today).first_day).toBe("2026-01-01");
   expect(rangeDays("all", today)).toEqual({});
+});
+
+test("a new day starts when it starts in Poland", () => {
+  const today = (now: string) => rangeDays("30", dayInPoland(new Date(now))).last_day;
+  expect(today("2026-12-22T22:59:00Z")).toBe("2026-12-22");
+  expect(today("2026-12-22T23:01:00Z")).toBe("2026-12-23");
+  expect(today("2026-07-31T22:01:00Z")).toBe("2026-08-01"); // summer time
 });
 
 test("the chart ends at a round number", () => {
