@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { downloadUrl } from "@/lib/batch";
 
 export interface Picture {
@@ -35,7 +36,8 @@ export function Lightbox(props: {
   }, [index, pictures.length, onIndex, onClose]);
   if (!picture) return null;
   const comparing = split !== null && !!picture.before;
-  return (
+  // In <body>: the left pane has its own stacking order, below the bar at the top.
+  return createPortal(
     <div className="lightbox" role="dialog" aria-modal="true" aria-label={picture.name}>
       <header>
         <span>
@@ -107,6 +109,7 @@ export function Lightbox(props: {
           </button>
         </footer>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }
