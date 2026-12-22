@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from nano import storage
 from nano.batches import BatchError, StepSpec
-from nano.kinds.scene_place import Bed, Place, common_place, measure, same_place, text
+from nano.kinds.scene_place import SceneBed, ScenePlace, common_place, measure, same_place, text
 from nano.kinds.scene_settings import FILL_ITEMS, LAYOUT_ITEMS, SceneSettings
 from nano.models import ACCEPTED, CANCELLED, DONE, FAILED, STEP_OPEN, Batch, Item, Step, Upload
 
@@ -44,10 +44,10 @@ def result(item: Item, key: str) -> dict[str, Any] | None:
     return (step.result or {}) if step is not None and step.status == DONE else None
 
 
-def own_place(item: Item) -> Place | None:
+def own_place(item: Item) -> ScenePlace | None:
     """The place a person gave to this one photo (``Item.params["place"]``)."""
     try:
-        return Place.model_validate(item.params.get("place"))
+        return ScenePlace.model_validate(item.params.get("place"))
     except ValidationError:
         return None
 
@@ -84,7 +84,7 @@ class Plan:
         self.settings = SceneSettings.of(batch.settings)
         self.has_background = any(current(i, "background") for i in batch.items)
         self.own_places = {i.id: place for i in batch.items if (place := own_place(i))}
-        self.beds: dict[str, Bed] = {}
+        self.beds: dict[str, SceneBed] = {}
         if self.settings.background:
             for item in batch.items:
                 bed = self._bed(item)
@@ -95,7 +95,7 @@ class Plan:
         shared = [bed for item_id, bed in self.beds.items() if item_id not in self.own_places]
         self.place = common_place(self.settings, shared, self.pattern_place)
 
-    def _bed(self, item: Item) -> Bed | None:
+    def _bed(self, item: Item) -> SceneBed | None:
         mask = result(item, "mask")
         if mask is None or item.upload is None:
             return None
@@ -113,7 +113,7 @@ class Plan:
 
     # -- "place it like on this photo" ------------------------------------------
     def _read_pattern(self) -> None:
-        self.pattern_place: Place | None = None
+        self.pattern_place: ScenePlace | None = None
         self.pattern_status: Literal["", "working", "done", "failed"] = ""
         self.pattern_error = ""
         photo = self.settings.pattern
@@ -132,7 +132,7 @@ class Plan:
         if bed is None or float(answer.get("coverage") or 0) < 0.01:
             self.pattern_error = "Nie widać łóżka na zdjęciu wzoru. Wybierz inne albo ustaw suwaki."
             return
-        self.pattern_status, self.pattern_place = "done", Place.of_bed(bed)
+        self.pattern_status, self.pattern_place = "done", ScenePlace.of_bed(bed)
 
     # -- one photo ----------------------------------------------------------------
     def obstacle(self, item: Item, stage: Stage, *, asked: bool = False) -> LeftOut | None:

@@ -6,14 +6,14 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, ValidationError
 
-from nano.kinds.scene_place import Place
+from nano.kinds.scene_place import ScenePlace
 
 FillItem = Literal["mattress", "bedding", "plush"]
 FILL_ITEMS: dict[FillItem, str] = {"mattress": "materac", "bedding": "pościel", "plush": "pluszaki"}
 LAYOUT_ITEMS = frozenset({"bedding", "plush"})  # these also take a photo of how they lie in a bed
 
 
-class Photo(BaseModel):
+class ScenePhoto(BaseModel):
     """An uploaded photo as the page got it from ``POST /api/uploads``."""
 
     id: str
@@ -28,16 +28,16 @@ class Photo(BaseModel):
 class SceneSettings(BaseModel):
     size: Literal["1K", "2K"] = "2K"
     model: str = ""  # empty = the default of the page
-    background: Photo | None = None
+    background: ScenePhoto | None = None
     # One place for the whole batch; None = worked out (``place_from``) until the first background.
-    place: Place | None = None
+    place: ScenePlace | None = None
     place_from: Literal["auto", "pattern"] = "auto"
-    pattern: Photo | None = None
+    pattern: ScenePhoto | None = None
     fill_mode: Literal["set", "each"] = "set"
     fill_items: list[FillItem] = ["mattress"]
-    fill_set: Photo | None = None
-    fill_products: dict[FillItem, Photo | None] = {}
-    fill_layouts: dict[FillItem, Photo | None] = {}
+    fill_set: ScenePhoto | None = None
+    fill_products: dict[FillItem, ScenePhoto | None] = {}
+    fill_layouts: dict[FillItem, ScenePhoto | None] = {}
     fill_note: str = Field("", max_length=400)
 
     @classmethod

@@ -1080,7 +1080,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/PhotoIn"
+        "$ref": "#/components/schemas/ScenePhotoIn"
        }
       }
      }
@@ -1175,7 +1175,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/RunIn"
+        "$ref": "#/components/schemas/SceneRunIn"
        }
       }
      }
@@ -1210,7 +1210,7 @@
      "meli-scene"
     ],
     "summary": "Read Pattern",
-    "description": "Place the beds like on the batch's pattern photo.",
+    "description": "ScenePlace the beds like on the batch's pattern photo.",
     "operationId": "read_pattern",
     "parameters": [
      {
@@ -1323,7 +1323,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/PhotoIn"
+        "$ref": "#/components/schemas/ScenePhotoIn"
        }
       }
      }
@@ -2128,40 +2128,6 @@
     "title": "BatchUnchanged",
     "description": "The answer to ``GET /api/batches/{id}?since=N`` when nothing is newer than N."
    },
-   "Bed": {
-    "properties": {
-     "x0": {
-      "type": "number",
-      "title": "X0"
-     },
-     "y0": {
-      "type": "number",
-      "title": "Y0"
-     },
-     "x1": {
-      "type": "number",
-      "title": "X1"
-     },
-     "y1": {
-      "type": "number",
-      "title": "Y1"
-     },
-     "aspect": {
-      "type": "number",
-      "title": "Aspect"
-     }
-    },
-    "type": "object",
-    "required": [
-     "x0",
-     "y0",
-     "x1",
-     "y1",
-     "aspect"
-    ],
-    "title": "Bed",
-    "description": "The bed's box on its packshot (shares of the frame) and its real proportions."
-   },
    "Body_upload_photo_api_uploads_post": {
     "properties": {
      "file": {
@@ -2516,7 +2482,71 @@
     ],
     "title": "PasswordIn"
    },
-   "Photo": {
+   "SceneBed": {
+    "properties": {
+     "x0": {
+      "type": "number",
+      "title": "X0"
+     },
+     "y0": {
+      "type": "number",
+      "title": "Y0"
+     },
+     "x1": {
+      "type": "number",
+      "title": "X1"
+     },
+     "y1": {
+      "type": "number",
+      "title": "Y1"
+     },
+     "aspect": {
+      "type": "number",
+      "title": "Aspect"
+     }
+    },
+    "type": "object",
+    "required": [
+     "x0",
+     "y0",
+     "x1",
+     "y1",
+     "aspect"
+    ],
+    "title": "SceneBed",
+    "description": "The bed's box on its packshot (shares of the frame) and its real proportions."
+   },
+   "SceneIn": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "title": "Title",
+      "default": ""
+     },
+     "settings": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Settings"
+     },
+     "client_token": {
+      "type": "string",
+      "maxLength": 64,
+      "title": "Client Token",
+      "description": "random per folder; a repeat finds the same batch"
+     },
+     "photo": {
+      "$ref": "#/components/schemas/ScenePhotoIn"
+     }
+    },
+    "type": "object",
+    "required": [
+     "client_token",
+     "photo"
+    ],
+    "title": "SceneIn",
+    "description": "The first photo opens the batch; the rest follow one by one."
+   },
+   "ScenePhoto": {
     "properties": {
      "id": {
       "type": "string",
@@ -2559,10 +2589,10 @@
     "required": [
      "id"
     ],
-    "title": "Photo",
+    "title": "ScenePhoto",
     "description": "An uploaded photo as the page got it from ``POST /api/uploads``."
    },
-   "PhotoIn": {
+   "ScenePhotoIn": {
     "properties": {
      "upload_id": {
       "type": "string",
@@ -2578,9 +2608,9 @@
     "required": [
      "upload_id"
     ],
-    "title": "PhotoIn"
+    "title": "ScenePhotoIn"
    },
-   "Place": {
+   "ScenePlace": {
     "properties": {
      "width": {
       "type": "number",
@@ -2607,9 +2637,75 @@
      "centre",
      "feet"
     ],
-    "title": "Place"
+    "title": "ScenePlace"
    },
-   "RunIn": {
+   "ScenePlan": {
+    "properties": {
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "settings": {
+      "$ref": "#/components/schemas/SceneSettings"
+     },
+     "mask": {
+      "$ref": "#/components/schemas/SceneStage"
+     },
+     "background": {
+      "$ref": "#/components/schemas/SceneStage"
+     },
+     "fill": {
+      "$ref": "#/components/schemas/SceneStage"
+     },
+     "place": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ScenePlace"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "where the beds of this batch stand now"
+     },
+     "beds": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/SceneBed"
+      },
+      "type": "object",
+      "title": "Beds",
+      "description": "photo id → its bed, for the sliders"
+     },
+     "pattern_status": {
+      "type": "string",
+      "enum": [
+       "",
+       "working",
+       "done",
+       "failed"
+      ],
+      "title": "Pattern Status"
+     },
+     "pattern_error": {
+      "type": "string",
+      "title": "Pattern Error"
+     }
+    },
+    "type": "object",
+    "required": [
+     "version",
+     "settings",
+     "mask",
+     "background",
+     "fill",
+     "place",
+     "beds",
+     "pattern_status",
+     "pattern_error"
+    ],
+    "title": "ScenePlan"
+   },
+   "SceneRunIn": {
     "properties": {
      "stage": {
       "type": "string",
@@ -2658,103 +2754,7 @@
     "required": [
      "stage"
     ],
-    "title": "RunIn"
-   },
-   "SceneIn": {
-    "properties": {
-     "title": {
-      "type": "string",
-      "title": "Title",
-      "default": ""
-     },
-     "settings": {
-      "additionalProperties": true,
-      "type": "object",
-      "title": "Settings"
-     },
-     "client_token": {
-      "type": "string",
-      "maxLength": 64,
-      "title": "Client Token",
-      "description": "random per folder; a repeat finds the same batch"
-     },
-     "photo": {
-      "$ref": "#/components/schemas/PhotoIn"
-     }
-    },
-    "type": "object",
-    "required": [
-     "client_token",
-     "photo"
-    ],
-    "title": "SceneIn",
-    "description": "The first photo opens the batch; the rest follow one by one."
-   },
-   "ScenePlan": {
-    "properties": {
-     "version": {
-      "type": "integer",
-      "title": "Version"
-     },
-     "settings": {
-      "$ref": "#/components/schemas/SceneSettings"
-     },
-     "mask": {
-      "$ref": "#/components/schemas/StagePlanOut"
-     },
-     "background": {
-      "$ref": "#/components/schemas/StagePlanOut"
-     },
-     "fill": {
-      "$ref": "#/components/schemas/StagePlanOut"
-     },
-     "place": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/Place"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "where the beds of this batch stand now"
-     },
-     "beds": {
-      "additionalProperties": {
-       "$ref": "#/components/schemas/Bed"
-      },
-      "type": "object",
-      "title": "Beds",
-      "description": "photo id → its bed, for the sliders"
-     },
-     "pattern_status": {
-      "type": "string",
-      "enum": [
-       "",
-       "working",
-       "done",
-       "failed"
-      ],
-      "title": "Pattern Status"
-     },
-     "pattern_error": {
-      "type": "string",
-      "title": "Pattern Error"
-     }
-    },
-    "type": "object",
-    "required": [
-     "version",
-     "settings",
-     "mask",
-     "background",
-     "fill",
-     "place",
-     "beds",
-     "pattern_status",
-     "pattern_error"
-    ],
-    "title": "ScenePlan"
+    "title": "SceneRunIn"
    },
    "SceneSettings": {
     "properties": {
@@ -2775,7 +2775,7 @@
      "background": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Photo"
+        "$ref": "#/components/schemas/ScenePhoto"
        },
        {
         "type": "null"
@@ -2785,7 +2785,7 @@
      "place": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Place"
+        "$ref": "#/components/schemas/ScenePlace"
        },
        {
         "type": "null"
@@ -2804,7 +2804,7 @@
      "pattern": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Photo"
+        "$ref": "#/components/schemas/ScenePhoto"
        },
        {
         "type": "null"
@@ -2838,7 +2838,7 @@
      "fill_set": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Photo"
+        "$ref": "#/components/schemas/ScenePhoto"
        },
        {
         "type": "null"
@@ -2849,7 +2849,7 @@
       "additionalProperties": {
        "anyOf": [
         {
-         "$ref": "#/components/schemas/Photo"
+         "$ref": "#/components/schemas/ScenePhoto"
         },
         {
          "type": "null"
@@ -2871,7 +2871,7 @@
       "additionalProperties": {
        "anyOf": [
         {
-         "$ref": "#/components/schemas/Photo"
+         "$ref": "#/components/schemas/ScenePhoto"
         },
         {
          "type": "null"
@@ -2899,7 +2899,7 @@
     "type": "object",
     "title": "SceneSettings"
    },
-   "StagePlanOut": {
+   "SceneStage": {
     "properties": {
      "todo": {
       "items": {
@@ -2947,7 +2947,7 @@
      "ready",
      "left_out"
     ],
-    "title": "StagePlanOut",
+    "title": "SceneStage",
     "description": "Photo ids: ``todo`` = what \"do the rest\" takes, ``ready`` = what \"all again\" takes."
    },
    "StepOut": {

@@ -429,7 +429,7 @@ export interface paths {
         put?: never;
         /**
          * Read Pattern
-         * @description Place the beds like on the batch's pattern photo.
+         * @description ScenePlace the beds like on the batch's pattern photo.
          */
         post: operations["read_pattern"];
         delete?: never;
@@ -814,22 +814,6 @@ export interface components {
             /** Version */
             version: number;
         };
-        /**
-         * Bed
-         * @description The bed's box on its packshot (shares of the frame) and its real proportions.
-         */
-        Bed: {
-            /** X0 */
-            x0: number;
-            /** Y0 */
-            y0: number;
-            /** X1 */
-            x1: number;
-            /** Y1 */
-            y1: number;
-            /** Aspect */
-            aspect: number;
-        };
         /** Body_upload_photo_api_uploads_post */
         Body_upload_photo_api_uploads_post: {
             /** File */
@@ -979,10 +963,47 @@ export interface components {
             new: string;
         };
         /**
-         * Photo
+         * SceneBed
+         * @description The bed's box on its packshot (shares of the frame) and its real proportions.
+         */
+        SceneBed: {
+            /** X0 */
+            x0: number;
+            /** Y0 */
+            y0: number;
+            /** X1 */
+            x1: number;
+            /** Y1 */
+            y1: number;
+            /** Aspect */
+            aspect: number;
+        };
+        /**
+         * SceneIn
+         * @description The first photo opens the batch; the rest follow one by one.
+         */
+        SceneIn: {
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /** Settings */
+            settings?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Client Token
+             * @description random per folder; a repeat finds the same batch
+             */
+            client_token: string;
+            photo: components["schemas"]["ScenePhotoIn"];
+        };
+        /**
+         * ScenePhoto
          * @description An uploaded photo as the page got it from ``POST /api/uploads``.
          */
-        Photo: {
+        ScenePhoto: {
             /** Id */
             id: string;
             /**
@@ -1016,8 +1037,8 @@ export interface components {
              */
             thumb_url: string;
         };
-        /** PhotoIn */
-        PhotoIn: {
+        /** ScenePhotoIn */
+        ScenePhotoIn: {
             /** Upload Id */
             upload_id: string;
             /**
@@ -1026,8 +1047,8 @@ export interface components {
              */
             name: string;
         };
-        /** Place */
-        Place: {
+        /** ScenePlace */
+        ScenePlace: {
             /** Width */
             width: number;
             /** Centre */
@@ -1035,8 +1056,33 @@ export interface components {
             /** Feet */
             feet: number;
         };
-        /** RunIn */
-        RunIn: {
+        /** ScenePlan */
+        ScenePlan: {
+            /** Version */
+            version: number;
+            settings: components["schemas"]["SceneSettings"];
+            mask: components["schemas"]["SceneStage"];
+            background: components["schemas"]["SceneStage"];
+            fill: components["schemas"]["SceneStage"];
+            /** @description where the beds of this batch stand now */
+            place: components["schemas"]["ScenePlace"] | null;
+            /**
+             * Beds
+             * @description photo id → its bed, for the sliders
+             */
+            beds: {
+                [key: string]: components["schemas"]["SceneBed"];
+            };
+            /**
+             * Pattern Status
+             * @enum {string}
+             */
+            pattern_status: "" | "working" | "done" | "failed";
+            /** Pattern Error */
+            pattern_error: string;
+        };
+        /** SceneRunIn */
+        SceneRunIn: {
             /**
              * Stage
              * @enum {string}
@@ -1056,52 +1102,6 @@ export interface components {
             /** Limit */
             limit?: number | null;
         };
-        /**
-         * SceneIn
-         * @description The first photo opens the batch; the rest follow one by one.
-         */
-        SceneIn: {
-            /**
-             * Title
-             * @default
-             */
-            title: string;
-            /** Settings */
-            settings?: {
-                [key: string]: unknown;
-            };
-            /**
-             * Client Token
-             * @description random per folder; a repeat finds the same batch
-             */
-            client_token: string;
-            photo: components["schemas"]["PhotoIn"];
-        };
-        /** ScenePlan */
-        ScenePlan: {
-            /** Version */
-            version: number;
-            settings: components["schemas"]["SceneSettings"];
-            mask: components["schemas"]["StagePlanOut"];
-            background: components["schemas"]["StagePlanOut"];
-            fill: components["schemas"]["StagePlanOut"];
-            /** @description where the beds of this batch stand now */
-            place: components["schemas"]["Place"] | null;
-            /**
-             * Beds
-             * @description photo id → its bed, for the sliders
-             */
-            beds: {
-                [key: string]: components["schemas"]["Bed"];
-            };
-            /**
-             * Pattern Status
-             * @enum {string}
-             */
-            pattern_status: "" | "working" | "done" | "failed";
-            /** Pattern Error */
-            pattern_error: string;
-        };
         /** SceneSettings */
         SceneSettings: {
             /**
@@ -1115,15 +1115,15 @@ export interface components {
              * @default
              */
             model: string;
-            background?: components["schemas"]["Photo"] | null;
-            place?: components["schemas"]["Place"] | null;
+            background?: components["schemas"]["ScenePhoto"] | null;
+            place?: components["schemas"]["ScenePlace"] | null;
             /**
              * Place From
              * @default auto
              * @enum {string}
              */
             place_from: "auto" | "pattern";
-            pattern?: components["schemas"]["Photo"] | null;
+            pattern?: components["schemas"]["ScenePhoto"] | null;
             /**
              * Fill Mode
              * @default set
@@ -1137,20 +1137,20 @@ export interface components {
              *     ]
              */
             fill_items: ("mattress" | "bedding" | "plush")[];
-            fill_set?: components["schemas"]["Photo"] | null;
+            fill_set?: components["schemas"]["ScenePhoto"] | null;
             /**
              * Fill Products
              * @default {}
              */
             fill_products: {
-                [key: string]: components["schemas"]["Photo"] | null;
+                [key: string]: components["schemas"]["ScenePhoto"] | null;
             };
             /**
              * Fill Layouts
              * @default {}
              */
             fill_layouts: {
-                [key: string]: components["schemas"]["Photo"] | null;
+                [key: string]: components["schemas"]["ScenePhoto"] | null;
             };
             /**
              * Fill Note
@@ -1159,10 +1159,10 @@ export interface components {
             fill_note: string;
         };
         /**
-         * StagePlanOut
+         * SceneStage
          * @description Photo ids: ``todo`` = what "do the rest" takes, ``ready`` = what "all again" takes.
          */
-        StagePlanOut: {
+        SceneStage: {
             /** Todo */
             todo: string[];
             /**
@@ -2056,7 +2056,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PhotoIn"];
+                "application/json": components["schemas"]["ScenePhotoIn"];
             };
         };
         responses: {
@@ -2122,7 +2122,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RunIn"];
+                "application/json": components["schemas"]["SceneRunIn"];
             };
         };
         responses: {
@@ -2220,7 +2220,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PhotoIn"];
+                "application/json": components["schemas"]["ScenePhotoIn"];
             };
         };
         responses: {

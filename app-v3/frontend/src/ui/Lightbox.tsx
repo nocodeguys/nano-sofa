@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { downloadUrl } from "@/lib/batch";
 
 export interface Picture {
@@ -9,12 +10,14 @@ export interface Picture {
   note?: string;
 }
 
-/** Pictures at full size. Arrows move, Esc closes, a slider compares with the original. */
+/** Pictures at full size. Arrows move, Esc closes, a slider compares with the original.
+    `children`: a bar with the page's own buttons for the picture on show. */
 export function Lightbox(props: {
   pictures: Picture[];
   index: number;
   onIndex: (i: number) => void;
   onClose: () => void;
+  children?: ReactNode;
 }) {
   const { pictures, index, onIndex, onClose } = props;
   const [split, setSplit] = useState<number | null>(null);
@@ -29,10 +32,20 @@ export function Lightbox(props: {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [index, pictures.length, onIndex, onClose]);
+  const next = pictures[index + 1]?.url;
+  useEffect(() => {
+    if (next) new Image().src = next;
+  }, [next]);
   if (!picture) return null;
   const comparing = split !== null && !!picture.before;
-  return (
-    <div className="lightbox" role="dialog" aria-modal="true" aria-label={picture.name}>
+  // At the end of <body>: inside a pane of the page the header would lie on top of it.
+  return createPortal(
+    <div
+      className={`lightbox${props.children ? " with-tools" : ""}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={picture.name}
+    >
       <header>
         <span>
           {picture.name}
@@ -58,7 +71,8 @@ export function Lightbox(props: {
       </header>
       <div className="lightbox-stage" onClick={(e) => e.target === e.currentTarget && onClose()}>
         <div className="lightbox-frame">
-          <img src={picture.url} alt={picture.name} />
+          {/* key: the previous picture must not stay on show under the new name while this one loads */}
+          <img key={picture.url} src={picture.url} alt={picture.name} />
           {comparing && (
             <>
               <img
@@ -79,6 +93,7 @@ export function Lightbox(props: {
           )}
         </div>
       </div>
+      {props.children && <div className="lightbox-tools">{props.children}</div>}
       {pictures.length > 1 && (
         <footer>
           <button
@@ -102,6 +117,7 @@ export function Lightbox(props: {
           </button>
         </footer>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -1,0 +1,332 @@
+/* Meli Tła. The grid itself (.mb-…) is in styles/editorial.css. */
+.meli-scene {
+  display: contents;
+}
+.meli-scene .stage-canvas.mb-stage {
+  padding-top: 0;
+}
+.meli-scene .hint.warn,
+.meli-scene .ms-status .warn,
+.meli-scene .ms-status.warn {
+  color: #a4471b;
+}
+.meli-scene .ms-gap {
+  margin-top: 14px;
+}
+.meli-scene .ms-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+/* left: what stays on top while the photos scroll */
+.meli-scene .ms-top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  gap: 10px;
+  margin: 0 -22px 14px;
+  padding: 16px 22px 12px;
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--line);
+}
+.meli-scene .ms-top .mono {
+  font:
+    11px "Geist Mono",
+    monospace;
+  color: var(--ink-3);
+}
+.meli-scene .ms-top .seg button {
+  padding: 6px 11px;
+  font-size: 12px;
+}
+.meli-scene a.mb-btn {
+  text-decoration: none;
+}
+.meli-scene .ms-title {
+  flex: 1;
+  min-width: 140px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  padding: 5px 8px;
+  font: 600 16px var(--display);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.meli-scene .ms-title:hover,
+.meli-scene .ms-title:focus {
+  border-color: var(--line-2);
+  background: var(--paper);
+}
+.meli-scene .ms-status {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--paper);
+  font:
+    11.5px / 1.5 "Geist Mono",
+    monospace;
+  color: var(--ink-2);
+}
+.meli-scene .mb-stage > .ms-status {
+  margin-top: 16px;
+}
+.meli-scene .ms-status .ms-row > span {
+  flex: 1;
+  min-width: 200px;
+}
+.meli-scene .ms-bar {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin-top: 6px;
+  accent-color: var(--accent);
+}
+.meli-scene .ms-paused {
+  margin: 0;
+}
+.meli-scene .ed-placeholder {
+  color: var(--ink-3);
+}
+.meli-scene .ms-none {
+  margin: 60px auto;
+  text-align: center;
+}
+
+/* tiles */
+.meli-scene .ms-open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.meli-scene .mb-img.missing {
+  background: var(--paper);
+  border-color: var(--line-2);
+}
+.meli-scene .mb-img.missing img {
+  opacity: 0.35;
+}
+.meli-scene .ms-mask {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: multiply;
+}
+.meli-scene .ms-preview,
+.meli-scene .ms-preview canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.meli-scene .ms-reason {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+}
+.meli-scene .mb-veil .ms-row {
+  justify-content: center;
+}
+.meli-scene .mb-veil .mb-btn {
+  padding: 4px 10px;
+}
+.meli-scene .mb-tile.accepted .mb-img {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.meli-scene .mb-tile.rejected .ms-open {
+  opacity: 0.45;
+}
+.meli-scene .ms-badge {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  pointer-events: none;
+  background: var(--accent);
+  color: #fff;
+  font:
+    10px "Geist Mono",
+    monospace;
+}
+.meli-scene .ms-badge.rejected {
+  background: #7a3517;
+}
+.meli-scene .mb-tile figcaption button[aria-pressed="true"] {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* right: the steps */
+.meli-scene .ms-run {
+  margin-top: 16px;
+}
+.meli-scene .ms-estimate {
+  margin: 0 0 8px;
+  font:
+    12px "Geist Mono",
+    monospace;
+  color: var(--ink-2);
+}
+.meli-scene .ms-try {
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  padding: 11px 16px;
+  font: inherit;
+  font-size: 13px;
+}
+.meli-scene .ms-run button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.meli-scene .ms-auto {
+  margin: 12px 0;
+}
+.meli-scene .ms-sliders {
+  margin-bottom: 4px;
+}
+.ms-sliders label {
+  display: grid;
+  grid-template-columns: 104px 1fr 40px;
+  gap: 10px;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 12.5px;
+}
+.ms-sliders input {
+  width: 100%;
+  accent-color: var(--ink);
+}
+.ms-sliders .mono {
+  text-align: right;
+  font:
+    11.5px "Geist Mono",
+    monospace;
+}
+.meli-scene .ms-check {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+.meli-scene .ms-item {
+  margin-bottom: 16px;
+}
+.meli-scene .ms-item.off .ms-pair {
+  opacity: 0.55;
+}
+.meli-scene .ms-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.meli-scene .ms-note {
+  display: block;
+}
+.meli-scene .ms-note textarea {
+  width: 100%;
+}
+
+/* the start: earlier batches */
+.meli-scene .ms-start {
+  margin: 0 auto;
+  padding: 70px 20px 50px;
+  text-align: center;
+}
+.meli-scene .ms-batches {
+  display: grid;
+  gap: 24px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+.meli-scene .ms-batches h2 {
+  margin: 0 0 8px;
+  font-weight: 400;
+}
+.meli-scene .ms-batches ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.meli-scene .ms-batches li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 8px 8px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.meli-scene .ms-batches li a {
+  flex: 1;
+  min-width: 200px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--ink);
+  text-decoration: none;
+}
+.meli-scene .ms-batches .pic {
+  width: 64px;
+  height: 48px;
+  flex: none;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-2);
+}
+.meli-scene .ms-batches .pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.meli-scene .ms-batches .what {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.meli-scene .ms-batches strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.meli-scene .ms-batches .mono {
+  font:
+    10.5px / 1.4 "Geist Mono",
+    monospace;
+  color: var(--ink-3);
+}
+.meli-scene .ms-review-error {
+  flex-basis: 100%;
+  text-align: center;
+  color: #f0b494;
+  font-size: 12.5px;
+}
+
+@media (max-width: 900px) {
+  .meli-scene .ms-top { position: static; margin: 0 -14px 12px; padding: 12px 14px; }
+  .meli-scene .stage-canvas.mb-stage { padding-left: 14px; padding-right: 14px; }
+  .meli-scene .mb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .meli-scene .mb-tile figcaption { flex-wrap: wrap; }
+  .meli-scene .mb-tile figcaption .nm { flex-basis: 100%; }
+  .meli-scene .mb-tile figcaption button, .meli-scene .mb-tile figcaption a { min-width: 28px; min-height: 28px; }
+}

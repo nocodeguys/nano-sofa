@@ -26,7 +26,7 @@ FEET = 0.95  # the automatic floor line: in front of the wall on interior photos
 SAME = 0.004
 
 
-class Bed(BaseModel):
+class SceneBed(BaseModel):
     """The bed's box on its packshot (shares of the frame) and its real proportions."""
 
     x0: float
@@ -36,13 +36,13 @@ class Bed(BaseModel):
     aspect: float
 
 
-class Place(BaseModel):
+class ScenePlace(BaseModel):
     width: float = Field(ge=0.1, le=1)
     centre: float = Field(ge=0, le=1)
     feet: float = Field(ge=0.3, le=1)
 
     @classmethod
-    def of_bed(cls, bed: Bed) -> Place:
+    def of_bed(cls, bed: SceneBed) -> ScenePlace:
         return cls(
             width=_clamp(bed.x1 - bed.x0, 0.1, 1),
             centre=_clamp((bed.x0 + bed.x1) / 2, 0, 1),
@@ -54,7 +54,7 @@ def _clamp(value: float, low: float, high: float) -> float:
     return min(max(value, low), high)
 
 
-def text(place: Place) -> str:
+def text(place: ScenePlace) -> str:
     """The engine's ``place`` field."""
     return f"{place.width:.4f},{place.centre:.4f},{place.feet:.4f}"
 
@@ -66,13 +66,13 @@ def same_place(one: str, other: str) -> bool:
     return all(abs(float(a) - float(b)) <= SAME for a, b in pairs)
 
 
-def measure(mask: tuple[str, str] | None, width: int, height: int) -> Bed | None:
+def measure(mask: tuple[str, str] | None, width: int, height: int) -> SceneBed | None:
     """The bed on a mask file (path, lasting name) of a photo this large; None = no bed to see."""
     box = _box(*mask) if mask else None
     if box is None:
         return None
     x0, y0, x1, y1 = box
-    return Bed(x0=x0, y0=y0, x1=x1, y1=y1, aspect=(x1 - x0) * width / ((y1 - y0) * height))
+    return SceneBed(x0=x0, y0=y0, x1=x1, y1=y1, aspect=(x1 - x0) * width / ((y1 - y0) * height))
 
 
 @lru_cache(maxsize=5000)
@@ -85,22 +85,22 @@ def _box(path: str, name: str) -> tuple[float, float, float, float] | None:
     return (float(box[0]), float(box[1]), float(box[2]), float(box[3])) if box else None
 
 
-def width_limit(beds: list[Bed], ratio: float, feet: float) -> float:
+def width_limit(beds: list[SceneBed], ratio: float, feet: float) -> float:
     """The width at which every bed fits. The engine would shrink a single bed that
     does not, and it would no longer match the others."""
     return min([1 - 2 * MARGIN / ratio, *((feet - MARGIN) * bed.aspect / ratio for bed in beds)])
 
 
-def automatic(beds: list[Bed]) -> Place:
+def automatic(beds: list[SceneBed]) -> ScenePlace:
     """The middle of how the beds stand on their packshots."""
-    return Place(
+    return ScenePlace(
         width=_clamp(median_high([b.x1 - b.x0 for b in beds]), 0.1, 1),
         centre=median_high([(b.x0 + b.x1) / 2 for b in beds]),
         feet=min(1 - MARGIN, max(FEET, median_high([b.y1 for b in beds]))),
     )
 
 
-def common_place(settings: SceneSettings, beds: list[Bed], pattern: Place | None) -> Place | None:
+def common_place(settings: SceneSettings, beds: list[SceneBed], pattern: ScenePlace | None) -> ScenePlace | None:
     """The place of the batch now, narrowed so that every bed fits."""
     if settings.background is None or not beds:
         return None

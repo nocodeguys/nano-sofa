@@ -18,7 +18,7 @@ from nano.api.deps import CurrentUser, Db, problem
 from nano.api.schemas import BatchOut, batch_out
 from nano.kinds import scene_actions
 from nano.kinds.meli_scene import STAGES, LeftOut, Plan, Stage, result
-from nano.kinds.scene_place import Bed, Place
+from nano.kinds.scene_place import SceneBed, ScenePlace
 from nano.kinds.scene_settings import SceneSettings
 from nano.models import ACCEPTED, Batch, Item, Upload
 from nano.settings import get_settings
@@ -27,7 +27,7 @@ KIND = "meli-scene"
 router = APIRouter(prefix="/api/meli-scene", tags=["meli-scene"])
 
 
-class PhotoIn(BaseModel):
+class ScenePhotoIn(BaseModel):
     upload_id: str
     name: str = ""
 
@@ -38,17 +38,17 @@ class SceneIn(BaseModel):
     title: str = ""
     settings: dict[str, Any] = Field(default_factory=dict)
     client_token: str = Field(max_length=64, description="random per folder; a repeat finds the same batch")
-    photo: PhotoIn
+    photo: ScenePhotoIn
 
 
-class RunIn(BaseModel):
+class SceneRunIn(BaseModel):
     stage: Stage
     item_ids: list[str] | None = Field(None, description="exactly these photos, also when they are done")
     only_missing: bool = Field(True, description="false = all photos again")
     limit: int | None = Field(None, ge=1)
 
 
-class StagePlanOut(BaseModel):
+class SceneStage(BaseModel):
     """Photo ids: ``todo`` = what "do the rest" takes, ``ready`` = what "all again" takes."""
 
     todo: list[str]
@@ -60,11 +60,11 @@ class StagePlanOut(BaseModel):
 class ScenePlan(BaseModel):
     version: int
     settings: SceneSettings
-    mask: StagePlanOut
-    background: StagePlanOut
-    fill: StagePlanOut
-    place: Place | None = Field(description="where the beds of this batch stand now")
-    beds: dict[str, Bed] = Field(description="photo id → its bed, for the sliders")
+    mask: SceneStage
+    background: SceneStage
+    fill: SceneStage
+    place: ScenePlace | None = Field(description="where the beds of this batch stand now")
+    beds: dict[str, SceneBed] = Field(description="photo id → its bed, for the sliders")
     pattern_status: Literal["", "working", "done", "failed"]
     pattern_error: str
 
@@ -112,7 +112,7 @@ def create_scene(body: SceneIn, user: CurrentUser, db: Db) -> BatchOut:
 
 
 @router.post("/{batch_id}/photos", status_code=201)
-def add_scene_photo(batch_id: str, body: PhotoIn, db: Db) -> BatchOut:
+def add_scene_photo(batch_id: str, body: ScenePhotoIn, db: Db) -> BatchOut:
     """A photo that is already in the batch is not added twice."""
     batch = _open(db, batch_id)
     limit = get_settings().max_batch_photos
@@ -128,9 +128,9 @@ def scene_plan(batch_id: str, db: Db) -> ScenePlan:
     batch = _open(db, batch_id, lock=False)
     plan = Plan(db, batch)
 
-    def stage(name: Stage) -> StagePlanOut:
+    def stage(name: Stage) -> SceneStage:
         found = plan.stage(name)
-        return StagePlanOut(
+        return SceneStage(
             todo=[i.id for i in found.todo],
             outdated=[i.id for i in found.outdated],
             ready=[i.id for i in found.ready],
@@ -151,7 +151,7 @@ def scene_plan(batch_id: str, db: Db) -> ScenePlan:
 
 
 @router.post("/{batch_id}/run")
-def run_stage(batch_id: str, body: RunIn, user: CurrentUser, db: Db) -> BatchOut:
+def run_stage(batch_id: str, body: SceneRunIn, user: CurrentUser, db: Db) -> BatchOut:
     batch = _open(db, batch_id)
     scene_actions.run(
         db,
@@ -167,7 +167,7 @@ def run_stage(batch_id: str, body: RunIn, user: CurrentUser, db: Db) -> BatchOut
 
 @router.post("/{batch_id}/pattern")
 def read_pattern(batch_id: str, user: CurrentUser, db: Db) -> BatchOut:
-    """Place the beds like on the batch's pattern photo."""
+    """ScenePlace the beds like on the batch's pattern photo."""
     scene_actions.read_pattern(db, _open(db, batch_id), user=user)
     return batch_out(load_batch(db, batch_id))
 
@@ -180,7 +180,7 @@ def stop_scene(batch_id: str, db: Db) -> BatchOut:
 
 
 @router.post("/{batch_id}/items/{item_id}/mask")
-def own_mask(batch_id: str, item_id: str, body: PhotoIn, user: CurrentUser, db: Db) -> BatchOut:
+def own_mask(batch_id: str, item_id: str, body: ScenePhotoIn, user: CurrentUser, db: Db) -> BatchOut:
     """Use this uploaded picture as the photo's mask (the bed white, the rest black)."""
     batch = _open(db, batch_id)
     scene_actions.set_own_mask(db, batch, _item(batch, item_id), _upload(db, body.upload_id), user=user)

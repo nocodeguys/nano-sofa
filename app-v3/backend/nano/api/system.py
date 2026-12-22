@@ -51,7 +51,9 @@ def system_status(db: Db) -> SystemStatus:
     counts = dict(
         db.execute(
             sa.select(Step.status, sa.func.count()).where(Step.status.in_((QUEUED, RUNNING))).group_by(Step.status)
-        ).tuples()
+        )
+        .tuples()
+        .all()
     )
     percent = storage.disk_usage()["percent"]
     return SystemStatus(
