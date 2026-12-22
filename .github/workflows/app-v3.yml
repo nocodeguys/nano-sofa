@@ -159,7 +159,7 @@ jobs:
           docker exec web sh -c 'grep "^Uid:" /proc/1/status' | grep -w 1001
           docker exec web python -m nano.cleanup --dry-run
           [ -z "$(sudo find /tmp/nano-data -user root)" ]
-          docker stop -t 330 worker
+          docker stop -t 660 worker
           [ "$(docker inspect --format '{{.State.ExitCode}}' worker)" = 0 ]
       - name: Logs
         if: always()

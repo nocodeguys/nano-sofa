@@ -25,6 +25,7 @@ class FakeS3(ThreadingHTTPServer):
 
 class _Handler(BaseHTTPRequestHandler):
     server: FakeS3
+    protocol_version = "HTTP/1.1"  # so that it answers "Expect: 100-continue" at once
 
     def log_message(self, *_: object) -> None:
         pass

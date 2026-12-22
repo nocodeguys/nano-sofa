@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 import uuid
 
 import pytest
 
-from conftest import ADMIN
+from conftest import ADMIN, ROOT
 
 
 def add(client, role: str = "user", name: str = "Ola"):
@@ -98,3 +101,19 @@ def test_there_is_always_an_administrator(client, login):
 
 def test_an_unknown_person(client):
     assert client.patch("/api/users/999999", json={"name": "x"}).status_code == 404
+
+
+def test_a_new_password_from_the_server_terminal(client, login):
+    made = add(client, role="admin")
+    email = made["user"]["email"]
+    client.patch(f"/api/users/{made['user']['id']}", json={"active": False}).raise_for_status()
+
+    def reset(address: str) -> subprocess.CompletedProcess[str]:
+        env = {**os.environ, "PYTHONPATH": str(ROOT / "backend")}
+        command = [sys.executable, "-m", "nano.reset_password", address]
+        return subprocess.run(command, env=env, capture_output=True, text=True, timeout=60, check=False)
+
+    wrong = reset("nobody@example.com")
+    assert wrong.returncode == 1 and ADMIN["email"] in wrong.stderr
+    fine = reset(email.upper())
+    assert login(email, fine.stdout.splitlines()[0].rsplit(" ", 1)[1]), fine.stdout + fine.stderr

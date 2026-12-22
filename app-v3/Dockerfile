@@ -53,7 +53,7 @@ ENV BUILD_SHA=${BUILD_SHA} \
 # mounted folder the app refuses to start instead of losing photos (nano/start.py).
 WORKDIR /srv/app-v3/backend
 EXPOSE 8000
-# The worker lets running renders finish: allow it 330 seconds to stop.
+# The worker lets running renders and films finish: allow it 660 seconds to stop.
 STOPSIGNAL SIGTERM
 HEALTHCHECK --interval=30s --timeout=15s --start-period=120s --retries=4 CMD ["python", "-m", "nano.start", "--check"]
 CMD ["python", "-m", "nano.start"]
