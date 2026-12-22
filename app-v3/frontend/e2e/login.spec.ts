@@ -1,5 +1,7 @@
 import { EMAIL, expect, PASSWORD, test } from "./helpers";
 
+test.use({ admin: true });
+
 test("a person signs in, sees the studio and signs out", async ({ page }) => {
   await page.goto("/retusz");
   await page.getByLabel("E-mail").fill(EMAIL);

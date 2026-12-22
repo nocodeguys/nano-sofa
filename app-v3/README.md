@@ -43,6 +43,8 @@ Rules that must stay true:
   answer got lost. A person can still do it.
 - No order leaves the page while a chosen photo is still on its way to the server
   (`lib/uploading.ts`); it would be made with the photo that was there before.
+- What a page shows before the server has it (the verdicts of Meli Tła) must reach the server
+  before anything the server decides by it: a ZIP of the accepted, an order.
 - Whoever changes a step locks its batch first and then reads the step again (`runner._locked`),
   so a click and the worker never overwrite each other.
 - A killed worker costs at most the renders that were running. `tests/test_restart.py` kills it for real.

@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
 import { expect, photo, test } from "./helpers";
 
+test.use({ admin: true });
+
 const catalogue = async (app: Page) => (await app.request.get("/api/app-config")).json();
 const saved = (app: Page) => expect(app.getByText("Szkic zapisany na serwerze.")).toBeVisible();
 const tab = (app: Page, name: string) =>

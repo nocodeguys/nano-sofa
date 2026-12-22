@@ -93,6 +93,7 @@ export type Verdict = "" | "accepted" | "rejected";
 function useVerdicts(batch: Batch | undefined, send: (item: string, verdict: Verdict) => Promise<unknown>) {
   const toast = useToast();
   const [pending, setPending] = useState<Record<string, Verdict>>({});
+  const sending = useRef(new Set<Promise<boolean>>());
   const items = useMemo(
     () =>
       batch?.items.map((item) => {
@@ -104,11 +105,16 @@ function useVerdicts(batch: Batch | undefined, send: (item: string, verdict: Ver
   const judge = useCallback(
     async (item: string, verdict: Verdict) => {
       setPending((old) => ({ ...old, [item]: verdict }));
-      try {
-        await send(item, verdict);
-      } catch (error) {
-        toast((error as Error).message, "error");
-      }
+      const saved = send(item, verdict).then(
+        () => true,
+        (error: Error) => {
+          toast(error.message, "error");
+          return false;
+        },
+      );
+      sending.current.add(saved);
+      await saved;
+      sending.current.delete(saved);
       setPending((old) => {
         if (old[item] !== verdict) return old; // changed again meanwhile
         const { [item]: _done, ...rest } = old;
@@ -117,7 +123,13 @@ function useVerdicts(batch: Batch | undefined, send: (item: string, verdict: Ver
     },
     [send, toast],
   );
-  return { items, judge };
+  /** For what the server decides by the verdicts: null = it knows them all, otherwise a
+   *  promise of whether the last ones arrived. */
+  const savingVerdicts = useCallback(
+    () => (sending.current.size ? Promise.all(sending.current).then((all) => all.every(Boolean)) : null),
+    [],
+  );
+  return { items, judge, savingVerdicts };
 }
 
 export function useScene(id: string) {
@@ -130,7 +142,7 @@ export function useScene(id: string) {
   const saved = useMemo(() => ({ ...NEW_SETTINGS, ...stored }) as SceneSettings, [stored]);
   const { settings, change, flush } = useSettings(saved, (settings) => common.update({ settings }));
   const send = useCallback((item: string, verdict: Verdict) => common.patchItem(item, { verdict }), [common]);
-  const { items, judge } = useVerdicts(batch, send);
+  const { items, judge, savingVerdicts } = useVerdicts(batch, send);
 
   const actions = useMemo(() => {
     const path = { batch_id: id };
@@ -138,6 +150,7 @@ export function useScene(id: string) {
     return {
       run: async (stage: Stage, options: RunOptions = {}) => {
         await flush();
+        await savingVerdicts(); // accepted photos are not made again
         const body = { stage, only_missing: true, ...options };
         await show(call(api.POST("/api/meli-scene/{batch_id}/run", { params: { path }, body })));
       },
@@ -164,8 +177,8 @@ export function useScene(id: string) {
           ),
         ),
     };
-  }, [client, id, flush]);
+  }, [client, id, flush, savingVerdicts]);
 
-  return { id, query, batch, items, plan, settings, change, judge, ...common, ...actions };
+  return { id, query, batch, items, plan, settings, change, judge, savingVerdicts, ...common, ...actions };
 }
 export type Scene = ReturnType<typeof useScene>;

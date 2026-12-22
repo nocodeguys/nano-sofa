@@ -1,5 +1,5 @@
 /* The left side of an open batch: views, filters, downloads, and the photos. */
-import { useCallback, useMemo, useRef, useState } from "react";
+import { type MouseEvent, useCallback, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { uploadPhoto } from "@/api/hooks";
 import type { Batch, Item } from "@/api/types";
@@ -96,6 +96,14 @@ export function Grid(props: {
   const zipAll = items.filter(inZip).length;
   const zipUrl = (which: "accepted" | "all") =>
     `/api/meli-scene/${batch.id}/zip?which=${which}&stage=${zipStage}`;
+  // The server packs what it knows, so the verdicts just given have to reach it first.
+  const onZip = (e: MouseEvent<HTMLAnchorElement>) => {
+    const link = e.currentTarget;
+    const saving = scene.savingVerdicts();
+    if (!saving) return;
+    e.preventDefault();
+    saving.then((saved) => saved && link.click());
+  };
   const placingItem = byId.get(placing);
   const placingBed = plan?.beds[placing];
 
@@ -130,12 +138,12 @@ export function Grid(props: {
             onChange={setFilter}
           />
           {accepted > 0 && (
-            <a className="ed-dl mb-zip" href={zipUrl("accepted")} download>
+            <a className="ed-dl mb-zip" href={zipUrl("accepted")} onClick={onZip} download>
               ↓ Zaakceptowane ({accepted}) · ZIP
             </a>
           )}
           {zipAll > 0 && (
-            <a className="mb-btn" href={zipUrl("all")} download>
+            <a className="mb-btn" href={zipUrl("all")} onClick={onZip} download>
               ↓ Wszystkie ({zipAll}) · ZIP
             </a>
           )}

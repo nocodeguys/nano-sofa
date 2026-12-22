@@ -1,6 +1,8 @@
 import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "./helpers";
 
+test.use({ admin: true });
+
 const SHOTS = process.env.SHOTS; // a folder: also save pictures of the page there
 
 async function shot(page: Page, name: string) {

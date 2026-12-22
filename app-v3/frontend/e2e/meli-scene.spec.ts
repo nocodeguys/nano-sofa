@@ -69,7 +69,11 @@ test("a folder: masks on three, the rest, a background, one redo, four accepted,
   await view(app, "tło", 4);
   await view(app, "tło", 5);
 
-  // the review, from the keyboard
+  // the review, from the keyboard; a slow line must not leave the last one out of the ZIP
+  await app.route("**/api/batches/*/items/*", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
   await app.getByRole("button", { name: "Otwórz a1.png" }).click();
   for (const key of ["a", "a", "r", "a", "a"]) {
     const before = await app.getByRole("dialog").getAttribute("aria-label");

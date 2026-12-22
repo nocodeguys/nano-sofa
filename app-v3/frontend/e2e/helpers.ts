@@ -3,14 +3,26 @@ import { test as base, expect, type Page } from "@playwright/test";
 export const EMAIL = process.env.ADMIN_EMAIL ?? "admin@example.com";
 export const PASSWORD = process.env.ADMIN_PASSWORD ?? "probne-haslo-1";
 
-/** A signed-in page. A script error or a broken server answer (500…) fails the test. */
-export const test = base.extend<{ app: Page }>({
-  app: async ({ page }, use) => {
+async function signIn(page: Page, email: string, password: string) {
+  const answer = await page.request.post("/api/auth/login", { data: { email, password } });
+  expect(answer.ok()).toBe(true);
+}
+
+/** A signed-in page. A script error or a broken server answer (500…) fails the test.
+ *  Every test is a new person: a page opens what its person is still making, and the
+ *  tests run side by side. `test.use({ admin: true })` for what only the administrator may do. */
+export const test = base.extend<{ admin: boolean; app: Page }>({
+  admin: [false, { option: true }],
+  app: async ({ page, admin }, use) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("response", (r) => r.status() >= 500 && errors.push(`${r.status()} ${r.url()}`));
-    const answer = await page.request.post("/api/auth/login", { data: { email: EMAIL, password: PASSWORD } });
-    expect(answer.ok()).toBe(true);
+    await signIn(page, EMAIL, PASSWORD);
+    if (!admin) {
+      const data = { email: `${crypto.randomUUID()}@example.com`, name: "Ola Próbna", role: "user" };
+      const { password } = await (await page.request.post("/api/users", { data })).json();
+      await signIn(page, data.email, password);
+    }
     await use(page);
     expect(errors).toEqual([]);
   },
