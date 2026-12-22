@@ -56,7 +56,7 @@ def create_colour_set(body: ColourSetIn, user: CurrentUser, db: Db) -> BatchOut:
     return batch_out(load_batch(db, batch.id))
 
 
-class PictureOut(BaseModel):
+class FinishedPicture(BaseModel):
     """One finished render. ``source`` is the file to order further work on."""
 
     step_id: str
@@ -81,7 +81,7 @@ def list_pictures(
     mine: bool = False,
     limit: Annotated[int, Query(ge=1, le=100)] = 60,
     offset: Annotated[int, Query(ge=0)] = 0,
-) -> list[PictureOut]:
+) -> list[FinishedPicture]:
     """Finished pictures of all batches, newest first."""
     query = (
         sa.select(Step)
@@ -100,7 +100,7 @@ def list_pictures(
     for step in db.scalars(query.limit(limit).offset(offset)):
         url = str((step.result or {})["image_url"])
         result.append(
-            PictureOut(
+            FinishedPicture(
                 step_id=step.id,
                 item_id=step.item_id,
                 batch_id=step.batch_id,

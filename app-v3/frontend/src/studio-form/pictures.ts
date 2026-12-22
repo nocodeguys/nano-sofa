@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, call } from "@/api/client";
 import type { components } from "@/api/schema";
 
-export type Picture = components["schemas"]["PictureOut"];
+export type Picture = components["schemas"]["FinishedPicture"];
 
 /** The key starts with "batches", so ordering or finishing a batch refreshes it. */
 export function usePictures(filter: { kind?: string[]; mine?: boolean; limit?: number }, enabled = true) {

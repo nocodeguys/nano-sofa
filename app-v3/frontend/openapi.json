@@ -2086,7 +2086,7 @@
         "schema": {
          "type": "array",
          "items": {
-          "$ref": "#/components/schemas/nano__api__studio__PictureOut"
+          "$ref": "#/components/schemas/FinishedPicture"
          },
          "title": "Response List Pictures Api Pictures Get"
         }
@@ -3583,6 +3583,69 @@
     "title": "FileRef",
     "description": "A picture for one form field: an upload id, or the name of an earlier render."
    },
+   "FinishedPicture": {
+    "properties": {
+     "step_id": {
+      "type": "string",
+      "title": "Step Id"
+     },
+     "item_id": {
+      "type": "string",
+      "title": "Item Id"
+     },
+     "batch_id": {
+      "type": "string",
+      "title": "Batch Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "params": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Params"
+     },
+     "image_url": {
+      "type": "string",
+      "title": "Image Url"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "step_id",
+     "item_id",
+     "batch_id",
+     "kind",
+     "name",
+     "params",
+     "image_url",
+     "source",
+     "finished_at"
+    ],
+    "title": "FinishedPicture",
+    "description": "One finished render. ``source`` is the file to order further work on."
+   },
    "Health": {
     "properties": {
      "ok": {
@@ -4229,6 +4292,52 @@
     ],
     "title": "PhotosIn"
    },
+   "PictureOut": {
+    "properties": {
+     "url": {
+      "type": "string",
+      "title": "Url"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "image",
+       "video",
+       "mask"
+      ],
+      "title": "Type"
+     },
+     "missing": {
+      "type": "boolean",
+      "title": "Missing",
+      "description": "the file was cleaned up: show a note, not a broken picture"
+     },
+     "generation_id": {
+      "type": "string",
+      "title": "Generation Id"
+     },
+     "has_trace": {
+      "type": "boolean",
+      "title": "Has Trace",
+      "description": "GET /api/traces/{generation_id} knows the exact prompt"
+     },
+     "color": {
+      "type": "string",
+      "title": "Color",
+      "description": "which colour of a set; empty for a single picture"
+     }
+    },
+    "type": "object",
+    "required": [
+     "url",
+     "type",
+     "missing",
+     "generation_id",
+     "has_trace",
+     "color"
+    ],
+    "title": "PictureOut"
+   },
    "Problem": {
     "properties": {
      "path": {
@@ -4374,7 +4483,7 @@
      },
      "pictures": {
       "items": {
-       "$ref": "#/components/schemas/nano__api__history__PictureOut"
+       "$ref": "#/components/schemas/PictureOut"
       },
       "type": "array",
       "title": "Pictures"
@@ -4580,7 +4689,7 @@
      },
      "pictures": {
       "items": {
-       "$ref": "#/components/schemas/nano__api__history__PictureOut"
+       "$ref": "#/components/schemas/PictureOut"
       },
       "type": "array",
       "title": "Pictures"
@@ -5272,115 +5381,6 @@
      "files"
     ],
     "title": "ZipIn"
-   },
-   "nano__api__history__PictureOut": {
-    "properties": {
-     "url": {
-      "type": "string",
-      "title": "Url"
-     },
-     "type": {
-      "type": "string",
-      "enum": [
-       "image",
-       "video",
-       "mask"
-      ],
-      "title": "Type"
-     },
-     "missing": {
-      "type": "boolean",
-      "title": "Missing",
-      "description": "the file was cleaned up: show a note, not a broken picture"
-     },
-     "generation_id": {
-      "type": "string",
-      "title": "Generation Id"
-     },
-     "has_trace": {
-      "type": "boolean",
-      "title": "Has Trace",
-      "description": "GET /api/traces/{generation_id} knows the exact prompt"
-     },
-     "color": {
-      "type": "string",
-      "title": "Color",
-      "description": "which colour of a set; empty for a single picture"
-     }
-    },
-    "type": "object",
-    "required": [
-     "url",
-     "type",
-     "missing",
-     "generation_id",
-     "has_trace",
-     "color"
-    ],
-    "title": "PictureOut"
-   },
-   "nano__api__studio__PictureOut": {
-    "properties": {
-     "step_id": {
-      "type": "string",
-      "title": "Step Id"
-     },
-     "item_id": {
-      "type": "string",
-      "title": "Item Id"
-     },
-     "batch_id": {
-      "type": "string",
-      "title": "Batch Id"
-     },
-     "kind": {
-      "type": "string",
-      "title": "Kind"
-     },
-     "name": {
-      "type": "string",
-      "title": "Name"
-     },
-     "params": {
-      "additionalProperties": true,
-      "type": "object",
-      "title": "Params"
-     },
-     "image_url": {
-      "type": "string",
-      "title": "Image Url"
-     },
-     "source": {
-      "type": "string",
-      "title": "Source"
-     },
-     "finished_at": {
-      "anyOf": [
-       {
-        "type": "string",
-        "format": "date-time"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Finished At"
-     }
-    },
-    "type": "object",
-    "required": [
-     "step_id",
-     "item_id",
-     "batch_id",
-     "kind",
-     "name",
-     "params",
-     "image_url",
-     "source",
-     "finished_at"
-    ],
-    "title": "PictureOut",
-    "description": "One finished render. ``source`` is the file to order further work on."
    }
   }
  }

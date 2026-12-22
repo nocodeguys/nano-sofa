@@ -1265,6 +1265,32 @@ export interface components {
             /** Output */
             output?: string | null;
         };
+        /**
+         * FinishedPicture
+         * @description One finished render. ``source`` is the file to order further work on.
+         */
+        FinishedPicture: {
+            /** Step Id */
+            step_id: string;
+            /** Item Id */
+            item_id: string;
+            /** Batch Id */
+            batch_id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /** Image Url */
+            image_url: string;
+            /** Source */
+            source: string;
+            /** Finished At */
+            finished_at: string | null;
+        };
         /** Health */
         Health: {
             /** Ok */
@@ -1527,6 +1553,33 @@ export interface components {
             /** Upload Ids */
             upload_ids: string[];
         };
+        /** PictureOut */
+        PictureOut: {
+            /** Url */
+            url: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "image" | "video" | "mask";
+            /**
+             * Missing
+             * @description the file was cleaned up: show a note, not a broken picture
+             */
+            missing: boolean;
+            /** Generation Id */
+            generation_id: string;
+            /**
+             * Has Trace
+             * @description GET /api/traces/{generation_id} knows the exact prompt
+             */
+            has_trace: boolean;
+            /**
+             * Color
+             * @description which colour of a set; empty for a single picture
+             */
+            color: string;
+        };
         /**
          * Problem
          * @description ``path`` leads to the field: ``materials/2/texture_en``. A warning does not stop publishing.
@@ -1603,7 +1656,7 @@ export interface components {
             /** Elapsed S */
             elapsed_s: number | null;
             /** Pictures */
-            pictures: components["schemas"]["nano__api__history__PictureOut"][];
+            pictures: components["schemas"]["PictureOut"][];
             /** Error */
             error: string;
             /** Error Code */
@@ -1689,7 +1742,7 @@ export interface components {
             /** Elapsed S */
             elapsed_s: number | null;
             /** Pictures */
-            pictures: components["schemas"]["nano__api__history__PictureOut"][];
+            pictures: components["schemas"]["PictureOut"][];
             /** Error */
             error: string;
             /** Error Code */
@@ -1962,59 +2015,6 @@ export interface components {
              * @default nano-sofa
              */
             name: string;
-        };
-        /** PictureOut */
-        nano__api__history__PictureOut: {
-            /** Url */
-            url: string;
-            /**
-             * Type
-             * @enum {string}
-             */
-            type: "image" | "video" | "mask";
-            /**
-             * Missing
-             * @description the file was cleaned up: show a note, not a broken picture
-             */
-            missing: boolean;
-            /** Generation Id */
-            generation_id: string;
-            /**
-             * Has Trace
-             * @description GET /api/traces/{generation_id} knows the exact prompt
-             */
-            has_trace: boolean;
-            /**
-             * Color
-             * @description which colour of a set; empty for a single picture
-             */
-            color: string;
-        };
-        /**
-         * PictureOut
-         * @description One finished render. ``source`` is the file to order further work on.
-         */
-        nano__api__studio__PictureOut: {
-            /** Step Id */
-            step_id: string;
-            /** Item Id */
-            item_id: string;
-            /** Batch Id */
-            batch_id: string;
-            /** Kind */
-            kind: string;
-            /** Name */
-            name: string;
-            /** Params */
-            params: {
-                [key: string]: unknown;
-            };
-            /** Image Url */
-            image_url: string;
-            /** Source */
-            source: string;
-            /** Finished At */
-            finished_at: string | null;
         };
     };
     responses: never;
@@ -3317,7 +3317,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["nano__api__studio__PictureOut"][];
+                    "application/json": components["schemas"]["FinishedPicture"][];
                 };
             };
             /** @description Client Error */
