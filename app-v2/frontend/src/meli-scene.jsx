@@ -27,6 +27,8 @@ import { NanoTopbar, PageIntro } from "./header.jsx";
 import { Ic, fileSlug } from "./meli-common.jsx";
 
 const GOOGLE_KEY_STORAGE = "nano-sofa-v2-api-key";   // shared with the studio page
+const SIZE_STORAGE = "nano-sofa-meli-scene-size";
+const SMALL_EDGE = 1200;  // _SMALL_EDGE in studio/meli_scene.py
 const MAX_PHOTOS = 40;   // /api/outputs/zip packs at most 50 files
 const PARALLEL = 3;      // requests in flight at once
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -165,6 +167,8 @@ function PlaceSlider({ label, value, min, max, disabled, onChange }) {
 function App() {
   const [apiKey, setApiKey] = useState(() => { try { return localStorage.getItem(GOOGLE_KEY_STORAGE) || ""; } catch { return ""; } });
   useEffect(() => { try { localStorage.setItem(GOOGLE_KEY_STORAGE, apiKey); } catch {} }, [apiKey]);
+  const [size, setSize] = useState(() => { try { return localStorage.getItem(SIZE_STORAGE) === "1K" ? "1K" : "2K"; } catch { return "2K"; } });
+  useEffect(() => { try { localStorage.setItem(SIZE_STORAGE, size); } catch {} }, [size]);
   const [showKeyEdit, setShowKeyEdit] = useState(false);
   const [config, setConfig] = useState(null);
   const [modelId, setModelId] = useState("");
@@ -239,7 +243,7 @@ function App() {
     const limit = widthLimit(beds, room.ratio, wanted.feet);
     return { ...wanted, width: Math.min(wanted.width, limit), limit };
   };
-  const placeKey = p => p && background ? `${background.url} ${[p.width, p.centre, p.feet].map(v => v.toFixed(4)).join(",")}` : "";
+  const placeKey = p => p && background ? `${background.url} ${[p.width, p.centre, p.feet].map(v => v.toFixed(4)).join(",")} ${size}` : "";
   const bedCuts = items.map(cutOf).filter(Boolean);
   const placed = placeFor(bedCuts);
   const nowKey = placeKey(placed);
@@ -279,6 +283,7 @@ function App() {
     const fd = new FormData();
     fd.append("api_key", apiKey.trim());
     fd.append("model", modelId);
+    fd.append("size", size);
     if (step === "fill" && it.bg) fd.append("image_ref", it.bg.image_ref);
     else fd.append("image", it.file);
     if (step === "mask") return fd;
@@ -314,7 +319,7 @@ function App() {
       }
       setSpent(s => s + Number(data.cost || 0));
       const later = step === "mask" ? { bg: null, fill: null } : step === "bg" ? { fill: null } : {};
-      patch(it.id, { state: "", [step]: { ...data, key }, ...later });
+      patch(it.id, { state: "", [step]: { ...data, key, size }, ...later });
     } catch {
       patch(it.id, { state: "", error: controller.signal.aborted ? null
         : { step, code: "NETWORK_TIMEOUT", message: "Błąd sieci lub przekroczono czas oczekiwania." } });
@@ -332,6 +337,7 @@ function App() {
     const fd = new FormData();
     fd.append("api_key", apiKey.trim());
     fd.append("model", modelId);
+    fd.append("size", "1K");      // only the bed's place is read from it
     fd.append("image", pattern.file);
     try {
       const r = await fetch("/api/meli-scene/mask", { method: "POST", body: fd, signal: controller.signal });
@@ -396,7 +402,7 @@ function App() {
 
   const cost = (list) => {
     if (!model || !list.length) return "";
-    const sum = list.reduce((s, it) => s + (model.prices[it.w && Math.max(it.w, it.h) <= 1200 ? "1K" : "2K"] || 0), 0);
+    const sum = list.reduce((s, it) => s + (model.prices[size === "1K" || (it.w && Math.max(it.w, it.h) <= SMALL_EDGE) ? "1K" : "2K"] || 0), 0);
     return sum ? ` · ~$${sum.toFixed(2)}` : "";
   };
 
@@ -472,7 +478,7 @@ function App() {
                 {items.map(it => {
                   const shown = view === "bg" || view === "fill" ? it[view] : null;
                   const warning = view === "mask" ? it.mask && it.mask.warning
-                    : [shown && shown.warning, shown && stale(it) && "zrobione przy innym ustawieniu łóżka lub tle — ponów krok 2"].filter(Boolean).join(" · ");
+                    : [shown && shown.warning, shown && stale(it) && "zrobione przy innym ustawieniu łóżka, tle lub rozmiarze — ponów krok 2"].filter(Boolean).join(" · ");
                   const missing = view !== "photo" && !it[view] && !it.state && !it.error;
                   const preview = view === "bg" && !shown && room && placed && cutOf(it);
                   return (
@@ -567,6 +573,15 @@ function App() {
               <button className="meli-own" disabled={!!busy} onClick={() => filesRef.current.click()}>wybierz pojedyncze pliki</button>
               {items.length > 0 && <button className="meli-own" disabled={!!busy} onClick={() => setItems([])}>wyczyść partię</button>}
             </div>
+            <div className="field-lbl" style={{ marginTop: 14 }}>rozmiar zdjęć — we wszystkich krokach</div>
+            <div className="seg">
+              {[["1K", `1K · do ${SMALL_EDGE} px`], ["2K", "2K · rozmiar packshotu"]].map(([id, label]) => (
+                <button key={id} className={size === id ? "on" : ""} disabled={!!busy} onClick={() => setSize(id)}>
+                  {label}{model ? ` · ~$${(model.prices[id] || 0).toFixed(2)}` : ""}
+                </button>
+              ))}
+            </div>
+            <div className="hint">cena za jedno zdjęcie w jednym kroku{size === "2K" && masked.some(it => it.mask.size === "1K") ? " · część masek zrobiono w 1K — do zdjęć 2K lepiej zaznaczyć je od nowa" : ""}</div>
             {stepButton("mask", maskTargets, items.length && !unmasked.length ? "Zaznacz wszystkie od nowa" : "Zaznacz maski")}
             {masked.length > 0 && <div className="hint">sprawdź maski przed krokiem 2 · na kaflu: ↻ zaznacza ponownie, ↑ wgrywa własną maskę PNG</div>}
           </div>
@@ -596,7 +611,7 @@ function App() {
                   <PhotoSlot photo={pattern} label="wzór: zdjęcie stojącego łóżka" disabled={!!busy} onPick={f => setPattern(asPhoto(f))} />
                   {pattern && (
                     <button className="meli-own" disabled={!!busy} onClick={readPattern}>
-                      {busy === "pattern" ? "czytam wzór…" : `ustaw jak na wzorze${model ? ` · ~$${(model.prices["2K"] || 0).toFixed(2)}` : ""}`}
+                      {busy === "pattern" ? "czytam wzór…" : `ustaw jak na wzorze${model ? ` · ~$${(model.prices["1K"] || 0).toFixed(2)}` : ""}`}
                     </button>
                   )}
                 </div>

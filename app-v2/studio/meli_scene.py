@@ -40,6 +40,10 @@ _EDGE_PX = 2
 # The answer is laid over the original; a different proportion would shift it.
 _RATIO_TOLERANCE = 0.02
 _REF_MAX_EDGE = 2048
+# ``size`` "1K": pictures at most this large, the longest edge that still counts
+# as Google's cheaper 1K tier (nb3_client.nearest_output_size). Anything else:
+# the packshot's own size, edited at up to 2K.
+_SMALL_EDGE = 1200
 # Fill box around the bed: toys and pillows may stick out above the frame.
 _FILL_MARGIN = 0.04
 _FILL_MARGIN_TOP = 0.12
@@ -190,6 +194,10 @@ def _decode(raw: bytes, max_edge: int) -> Image.Image:
     return image
 
 
+def _max_edge(size: str) -> int:
+    return _SMALL_EDGE if size == "1K" else retusz._WORK_MAX_EDGE
+
+
 async def _read(upload: UploadFile, max_edge: int = retusz._WORK_MAX_EDGE) -> Image.Image:
     return await asyncio.to_thread(_decode, await upload.read(), max_edge)
 
@@ -281,6 +289,7 @@ async def _edit(*, api_key: str, model: str, full: Image.Image, area: Image.Imag
 async def scene_mask(
     api_key: str = Form(""),
     model: str = Form(""),
+    size: str = Form(""),
     image: Optional[UploadFile] = File(None),
 ):
     model = registry.resolve(model, retusz.SURFACE)
@@ -288,13 +297,13 @@ async def scene_mask(
     if err is not None:
         return err
     try:
-        base = nb3_client.fit_for_mask_edit(await _read(image))
+        base = nb3_client.fit_for_mask_edit(await _read(image, _max_edge(size)))
     except Exception:
         return _validation_error("Nie udało się odczytać zdjęcia.", "BAD_INPUT_IMAGE")
     prompt = build_bed_mask_prompt()
-    size = nb3_client.nearest_output_size(*base.size)
+    tier = nb3_client.nearest_output_size(*base.size)
     body = nb3_client.build_request(model=model, prompt=prompt, images=[nb3_client.InputImage(base)],
-                                    image_size=size, thinking_level="medium")
+                                    image_size=tier, thinking_level="medium")
     try:
         result = await asyncio.to_thread(nb3_client.create_interaction, api_key.strip(), body)
     except Exception as exc:
@@ -304,7 +313,7 @@ async def scene_mask(
     mask = await asyncio.to_thread(nb3_client.binarize_mask, result.images[0], base.size)
     coverage = nb3_client.mask_coverage(mask)
     _gid, _master, cost = await asyncio.to_thread(
-        retusz._persist, result.images[0], model=model, size=size, prompt=prompt,
+        retusz._persist, result.images[0], model=model, size=tier, prompt=prompt,
         summary="Meli Tła · maska", sources=[("base_image", base)], elapsed_ms=result.elapsed_ms,
         meta={"nano_sofa_mode": "meli-scene", "nano_sofa_retusz_task": "scene:mask"},
     )
@@ -323,6 +332,7 @@ async def scene_background(
     model: str = Form(""),
     mask_ref: str = Form(""),
     place: str = Form(""),
+    size: str = Form(""),
     output_format: str = Form("jpg"),
     output_quality: str = Form("92"),
     image: Optional[UploadFile] = File(None),
@@ -355,7 +365,7 @@ async def scene_background(
         return _validation_error("Maska obejmuje cały kadr — nie ma tła do zmiany.", "FULL_MASK")
     if bed_placement.bed_box(bed) is None:
         return _validation_error("Maska jest prawie pusta — zaznacz łóżko ponownie (krok 1).", "EMPTY_MASK")
-    canvas, placed, cut = await asyncio.to_thread(bed_placement.place_bed, full, bed, room, spot)
+    canvas, placed, cut = await asyncio.to_thread(bed_placement.place_bed, full, bed, room, spot, _max_edge(size))
 
     def shade(answer: Image.Image) -> tuple[Image.Image, str]:
         final, shaded = bed_placement.shade_room(canvas, answer, placed)
@@ -383,6 +393,7 @@ async def scene_fill(
     mask_ref: str = Form(""),
     items: str = Form(""),
     note: str = Form(""),
+    size: str = Form(""),
     image_ref: str = Form(""),
     output_format: str = Form("jpg"),
     output_quality: str = Form("92"),
@@ -414,6 +425,7 @@ async def scene_fill(
             full = await asyncio.to_thread(lambda: Image.open(path).convert("RGB"))
         else:
             full = await _read(image)
+        full.thumbnail((_max_edge(size),) * 2, Image.LANCZOS)
     except Exception:
         return _validation_error("Nie udało się odczytać zdjęcia.", "BAD_INPUT_IMAGE")
     bed, err = await _load_mask(mask, mask_ref, nb3_client.fit_for_mask_edit(full).size)
