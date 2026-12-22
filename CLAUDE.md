@@ -16,7 +16,7 @@ Python 3.12, FastAPI + uvicorn, google-genai, Pillow, numpy, httpx · React 18 +
 ## Layout
 - `app/core/` — shared engine: generator (prompt assembly, ref-slot capping, retry), video, cost tracker
 - `app-v2/server.py` + `app-v2/studio/` — FastAPI routes, mappings, catalogue, external engines
-- `app-v2/frontend/src/` — one `.jsx` per page (`/`, `/video`, `/editorial`, `/lab`, `/admin`, `/meli`, `/help`)
+- `app-v2/frontend/src/` — one `.jsx` per page (`/`, `/video`, `/editorial`, `/lab`, `/admin`, `/meli`, `/retusz`, `/help`)
 - `app-v2/catalog.json` + `app-v2/material-references/` — materials/colours, single source of truth; editable from `/admin`
 - `app-v2/models.json` — the one model registry (ids, caps, prices, defaults; read via `app/core/model_registry.py`); drives `/api/config` and the UI picker
 - `prompts/schemas/sofa.json` — request schema: enums and constraints, no models

@@ -1,4 +1,11 @@
-# Nano Banana — State as of 2026-10-20
+# Nano Banana — State as of 2026-10-20 (NB3 addendum 2026-12-09 below the title)
+
+## 2026-12-09 addendum: Nano Banana 3
+
+- `gemini-nano-banana-3`, released 2026-12-08, paid tier only. Per-image price equals NB2.1 at 1K/2K/4K ($0.0336/$0.0504/$0.113, batch half); 8K ~$0.3402 (launch articles; not yet on the official pricing page on 2026-12-09). Input/thinking token prices not published yet: registry copies NB2.1's — re-check.
+- Google Cloud blog: "existing generateContent integrations continue to work" → added to `app-v2/models.json` as a plain `gemini` engine model (1K-4K), NB2.1 stays the default until a side-by-side check.
+- New in NB3, shown only on the Interactions API (`client.interactions.create`, v1beta, `Api-Revision: 2026-05-20`): binary-mask edits (PNG mask same size as base, white = edit), transparent RGBA output (`background: transparent`), layer decomposition (3-6 RGBA layers in `steps[]`), object cut-out/segmentation, depth/normal maps, `task: upscale` to 2K/4K/8K (image input only, no aspect_ratio, 8K needs >=2K input), `task: svg_layering`, `previous_interaction_id` multi-turn. `thinking_level: low` → 400. Timeout >= 300 s for 4K/8K/layers.
+- Sources: aistudio.google.com/docs/image-generation, cloud.google.com/blog/topics/developers-practitioners/devs-guide-to-nano-banana-3, blog.siray.ai/nano-banana-3-api.
 
 ## ⚠ Implications for current architecture (2026-10-20 pass — read first)
 

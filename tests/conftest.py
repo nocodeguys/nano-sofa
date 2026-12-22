@@ -40,8 +40,14 @@ def _load_server():
 
 
 @pytest.fixture(scope="session")
-def server():
-    return _load_server()
+def server(tmp_path_factory):
+    module = _load_server()
+    # Uploads go to a throwaway folder: the real outputs/v2-uploads keeps
+    # only the newest 200 files, so test uploads used to push the user's own
+    # photos out of it on every run.
+    import studio.media as media
+    media._UPLOAD_DIR = tmp_path_factory.mktemp("v2-uploads")
+    return module
 
 
 @pytest.fixture(scope="session")

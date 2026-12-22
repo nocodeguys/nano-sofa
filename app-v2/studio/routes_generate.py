@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 from dataclasses import replace as dataclass_replace
 from pathlib import Path
 from typing import Optional
@@ -312,6 +313,31 @@ async def api_generate(
     }
 
 
+_SET_HEX = re.compile(r"^#?([0-9A-Fa-f]{6})$")
+
+
+def _set_color_id(raw: str) -> Optional[str]:
+    """One entry of a colour set's colors_csv: a catalogue colour id, or a
+    custom "#RRGGBB" (Warianty's own-HEX field). Hex entries come back
+    upper-case with the '#'; a '#…' that is not six hex digits is None."""
+    value = raw.strip()
+    m = _SET_HEX.match(value)
+    if m:
+        return f"#{m.group(1).upper()}"
+    if value.startswith("#"):
+        return None
+    return value
+
+
+def _set_color_fields(color_id: str, color_custom: str) -> dict:
+    """Request-builder colour fields for one render of a set. A custom hex
+    becomes the same "custom" colour a single render sends for a picker-only
+    custom colour, so it gets its colour patch and the hex in the prompt."""
+    if color_id.startswith("#"):
+        return {"color": "custom", "color_custom": f"exact upholstery colour hex {color_id}"}
+    return {"color": color_id, "color_custom": color_custom}
+
+
 @router.post("/api/generate-set")
 async def api_generate_set(
     api_key: str = Form(""),
@@ -393,7 +419,11 @@ async def api_generate_set(
     catalog_mode = treat["locked"]
     from_render = _truthy(scene_from_render)
 
-    color_ids = [c.strip() for c in colors_csv.split(",") if c.strip()]
+    color_ids = [_set_color_id(c) for c in colors_csv.split(",") if c.strip()]
+    if any(c is None for c in color_ids):
+        return _validation_error(
+            "Nieprawidłowy kolor HEX — użyj formatu #RRGGBB.", "BAD_COLOR_HEX"
+        )
     if len(color_ids) < 2:
         return _validation_error(
             "Wybierz co najmniej 2 kolory dla zestawu wariantów.", "TOO_FEW_COLORS"
@@ -457,7 +487,7 @@ async def api_generate_set(
 
     anchor_req = _build_generation_request(
         api_key=api_key, kind=kind, product_name=product_name,
-        color=anchor_color, color_custom=color_custom,
+        **_set_color_fields(anchor_color, color_custom),
         mat=anchor_mat, mat_notes=mat_notes,
         size=size, legs=legs, cam=cam,
         lens=lens, tod=tod, shadow=shadow,
@@ -505,18 +535,28 @@ async def api_generate_set(
 
     # ------------------------------------------------------------------ #
     # 2. Variants 2..N — fan out in parallel. Each one:
-    #    - uses the anchor's PNG as scene_reference_image (pixel-lock bg)
-    #    - inherits anchor's prior_history (thought-signature identity)
+    #    - uses the anchor's PNG as scene_reference_image (pixel-lock bg),
+    #      flagged so the prompt says its upholstery colour is wrong
+    #    - starts a FRESH conversation (no anchor history)
     #    - changes only the upholstery color
+    #
+    # The anchor's conversation used to be replayed as prior_history. That
+    # history holds the anchor's own prompt ("colour X is the single
+    # authority"), the anchor's colour patch and the anchor render, and the
+    # new turn's "image N" numbering collides with the images already in it.
+    # The model followed the earlier turn and repainted the variants in the
+    # anchor's colour — "I pick different colours and keep getting the same
+    # one". Scene and framing are still pinned by the anchor PNG (or the
+    # locked plate + match_anchor_geometry), and every variant stops paying
+    # for the replayed turn's images.
     # ------------------------------------------------------------------ #
-    anchor_history = anchor_result.next_history
 
     def _render_variant(color_id: str, material_id: str):
         # Build a request mirroring the anchor, then mutate color + material +
-        # scene_reference_image + prior_history.
+        # scene_reference_image.
         v_req = _build_generation_request(
             api_key=api_key, kind=kind, product_name=product_name,
-            color=color_id, color_custom=color_custom,
+            **_set_color_fields(color_id, color_custom),
             mat=material_id, mat_notes=mat_notes,
             size=size, legs=legs, cam=cam,
             lens=lens, tod=tod, shadow=shadow,
@@ -536,8 +576,6 @@ async def api_generate_set(
         # truthfully and forbids copying its upholstery colour.
         v_req = dataclass_replace(
             v_req,
-            prior_history=list(anchor_history),
-            turn_number=2,
             scene_contains_product=(
                 v_req.scene_reference_image is not None
                 and Path(v_req.scene_reference_image) == Path(anchor_result.output_path)

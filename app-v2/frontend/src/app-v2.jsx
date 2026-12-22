@@ -247,6 +247,15 @@ function colorGridItems() {
   return items;
 }
 const COLOR_GRID_ITEMS = colorGridItems();
+// Warianty also takes the user's own colours: a "#RRGGBB" entry in the pick
+// list (the server turns it into a custom colour with its colour patch).
+const isHexColor = (id) => /^#[0-9A-F]{6}$/.test(id || "");
+// "#abc" / "abc" / "#aabbcc" / "aabbcc" → "#AABBCC"; anything else → "".
+function normalizeHex(raw) {
+  let v = (raw || "").trim().replace(/^#/, "").toUpperCase();
+  if (/^[0-9A-F]{3}$/.test(v)) v = v.split("").map(ch => ch + ch).join("");
+  return /^[0-9A-F]{6}$/.test(v) ? "#" + v : "";
+}
 const GRID_LABEL_STYLE = { gridColumn: "1 / -1", fontSize: 10.5, letterSpacing: ".06em", textTransform: "uppercase",
   color: "var(--ink-3)", fontFamily: "Geist Mono", marginTop: 6 };
 
@@ -521,6 +530,7 @@ function App({ t, mode = "photos" }) {
   const [variantSet, setVariantSet]             = useState(null); // { anchor, variants, total_cost }
   const [variantBusy, setVariantBusy]           = useState(false);
   const [variantError, setVariantError]         = useState("");
+  const [variantHexDraft, setVariantHexDraft]   = useState("");   // Warianty's own-HEX field
 
   // Fotosesja v2 = apply a shared set of colour+material PAIRS to MANY base
   // photos. Sources are uploaded photos and/or picks from this session's gallery
@@ -821,6 +831,14 @@ function App({ t, mode = "photos" }) {
       prev.includes(cid) ? prev.filter(c => c !== cid) : [...prev, cid]
     );
   };
+  // Add the own-HEX field's colour to the pick list (no-op when invalid or
+  // already picked).
+  const addVariantHex = () => {
+    const hex = normalizeHex(variantHexDraft);
+    if (!hex) return;
+    setVariantColors(prev => prev.includes(hex) ? prev : [...prev, hex]);
+    setVariantHexDraft("");
+  };
   // Toggle a material in the per-variant material list. Pick order is
   // paired positionally with the colors list — picking 3 materials in a
   // batch of 3 colors means color[i] uses material[i]. Picking fewer
@@ -1089,7 +1107,8 @@ function App({ t, mode = "photos" }) {
         const fresh = [data.anchor, ...(data.variants || [])]
           .filter(v => v && v.image_url && v.generation_id)
           .map(v => galleryItem({ url: v.image_url, generation_id: v.generation_id,
-                       colorId: v.color, customHex: st.colorCustomHex, material: v.material,
+                       colorId: isHexColor(v.color) ? "custom" : v.color,
+                       customHex: isHexColor(v.color) ? v.color : null, material: v.material,
                        product: st.product, background: data.background,
                        catalog_profile: data.catalog_profile, tag: "set", cost: v.cost }));
         if (fresh.length) setGallery(g => [...fresh, ...g]);
@@ -1370,6 +1389,64 @@ function App({ t, mode = "photos" }) {
                       </button>
                     );
                   })}
+                  {variantColors.some(isHexColor) && <div style={GRID_LABEL_STYLE}>Własne kolory HEX</div>}
+                  {variantColors.filter(isHexColor).map(hex => {
+                    const idx = variantColors.indexOf(hex);
+                    return (
+                      <button key={hex}
+                              onClick={() => toggleVariantColor(hex)}
+                              disabled={variantBusy}
+                              style={{
+                                position:"relative",
+                                padding: 0, border: 0, cursor: "pointer",
+                                borderRadius: 10, overflow:"hidden",
+                                aspectRatio: "1 / 1",
+                                background: hex,
+                                outline: "2.5px solid var(--ink)", outlineOffset: 1,
+                                opacity: variantBusy ? 0.5 : 1,
+                              }}
+                              title={`${hex} — kliknij, aby usunąć`}>
+                        <span style={{
+                          position:"absolute", top: 4, left: 4,
+                          background: "var(--ink)", color: "var(--paper)",
+                          fontSize: 10, padding: "1px 5px", borderRadius: 999,
+                          fontFamily: "Geist Mono",
+                        }}>{idx === 0 ? "anchor" : idx + 1}</span>
+                        <span style={{
+                          position:"absolute", bottom: 4, left: 4, right: 4,
+                          fontSize: 9, color: "rgba(255,255,255,.95)",
+                          textShadow: "0 1px 1px rgba(0,0,0,.6)",
+                          fontFamily: "Geist Mono", textAlign:"left",
+                        }}>{hex}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div style={{display:"flex", alignItems:"center", gap: 8, marginTop: 10, flexWrap:"wrap"}}>
+                  <span style={{fontSize: 12}}>Własny kolor:</span>
+                  <input type="color"
+                    value={normalizeHex(variantHexDraft) || "#B7A689"}
+                    onChange={e => setVariantHexDraft(e.target.value.toUpperCase())}
+                    disabled={variantBusy}
+                    style={{ width: 42, height: 32, padding: 0, border: "1px solid var(--line, #ccc)", borderRadius: 6, background: "none", cursor: "pointer" }} />
+                  <input type="text" className="input" style={{ width: 120, fontFamily: "Geist Mono, monospace" }}
+                    placeholder="#RRGGBB"
+                    value={variantHexDraft}
+                    disabled={variantBusy}
+                    onChange={e => {
+                      const v = e.target.value.trim().toUpperCase();
+                      if (v === "" || /^#?[0-9A-F]{0,6}$/.test(v)) setVariantHexDraft(v && !v.startsWith("#") ? "#" + v : v);
+                    }}
+                    onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addVariantHex(); } }} />
+                  <button type="button" onClick={addVariantHex}
+                    disabled={variantBusy || !normalizeHex(variantHexDraft) || variantColors.includes(normalizeHex(variantHexDraft))}
+                    style={{ fontSize: 12, padding: "6px 12px", border: "1px solid var(--line-2, #ccc)", borderRadius: 999, background: "transparent",
+                             cursor: "pointer", opacity: (!normalizeHex(variantHexDraft) || variantBusy) ? 0.5 : 1 }}>
+                    + Dodaj HEX
+                  </button>
+                  <span style={{fontSize: 11, color:"var(--ink-3)", fontFamily:"Geist Mono"}}>
+                    dowolny kolor spoza listy; trafia do zestawu jak kolor z siatki (maks. 8 kolorów)
+                  </span>
                 </div>
               </div>
 
@@ -1474,6 +1551,7 @@ function App({ t, mode = "photos" }) {
                   <div style={{display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(180px, 1fr))", gap: 10}}>
                     {[variantSet.anchor, ...variantSet.variants].map((v, i) => {
                       const cObj = COLORS.find(c => c.id === v.color);
+                      const vHex = isHexColor(v.color) ? v.color : (cObj?.hex || "#888");
                       // v.material is set when the server received a per-variant
                       // material (positional pairing). Falls back to the shared
                       // section-04 material when materials_csv was empty.
@@ -1512,7 +1590,7 @@ function App({ t, mode = "photos" }) {
                           <div style={{padding:"6px 10px", display:"flex", alignItems:"center", justifyContent:"space-between", gap: 6}}>
                             <div style={{display:"flex", alignItems:"center", gap: 6, minWidth:0, flex:1}}>
                               <span style={{width: 12, height: 12, borderRadius: 999, flexShrink:0,
-                                            background: cObj?.hex || "#888",
+                                            background: vHex,
                                             border:"0.5px solid rgba(0,0,0,.18)"}}></span>
                               <span style={{fontSize: 11, fontFamily:"Geist", whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis"}}>
                                 {cObj?.name || v.color}

@@ -65,7 +65,7 @@ def test_meli_page_and_config(client, meli_data):
     assert by_engine["openrouter"] == set(OPENROUTER_MODELS)
     assert cfg["default_model"] == "google/gemini-nano-banana-2.1"
     # Plus Nano Banana direct on the user's own Google key (active models only).
-    assert by_engine["gemini"] == {"gemini-nano-banana-2.1", "gemini-3-pro-image"}
+    assert by_engine["gemini"] == {"gemini-nano-banana-2.1", "gemini-nano-banana-3", "gemini-3-pro-image"}
     assert cfg["default_gemini_model"] == "gemini-nano-banana-2.1"
     assert client.get(oak["references"][0]).status_code == 200
     assert client.get("/api/meli/ref/..%2Fpalette.json").status_code == 404
