@@ -2,8 +2,11 @@
   Nano Sofa — Meli Tła (Lab). A folder of bed packshots in three steps, each run
   over every photo with one click (Nano Banana 3, the user's own Google key):
    1. masks   — the bed marked on each photo; check it, redo it, or upload a PNG;
-   2. background — one uploaded photo applied behind every bed; the bed keeps
-      its original pixels;
+   2. background — every bed pasted into one uploaded photo of an empty room, at
+      the same width, centre and floor line. Three sliders with a live preview
+      set that place for the whole batch (or it is read once from a photo of a
+      bed standing in a room). Room and bed keep their pixels; the model only
+      adds the shadows;
    3. fill (optional) — mattress, bedding, plush toys, on top of step 2 (or on
       the packshot itself when step 2 was skipped).
   Redoing a step drops that photo's later steps: they were made from the old one.
@@ -27,7 +30,7 @@ const MAX_PHOTOS = 40;   // /api/outputs/zip packs at most 50 files
 const PARALLEL = 3;      // requests in flight at once
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 // These fail the same way for every photo — stop instead of repeating them.
-const FATAL = new Set(["AUTH_INVALID_KEY", "BILLING_REQUIRED", "CREDITS_DEPLETED", "MISSING_API_KEY", "UNKNOWN_MODEL", "BAD_BACKGROUND", "BAD_ITEM_IMAGE"]);
+const FATAL = new Set(["AUTH_INVALID_KEY", "BILLING_REQUIRED", "CREDITS_DEPLETED", "MISSING_API_KEY", "UNKNOWN_MODEL", "BAD_BACKGROUND", "BAD_PLACE", "BAD_ITEM_IMAGE"]);
 const VIEWS = [
   { id: "photo", label: "oryginał" },
   { id: "mask", label: "maska" },
@@ -76,6 +79,85 @@ function PhotoSlot({ photo, onPick, label, disabled }) {
       <button className="meli-own" disabled={disabled} onClick={() => ref.current.click()}>{photo ? "podmień ·" : "+"} {label}</button>
       {photo && <button className="meli-own" disabled={disabled} onClick={() => onPick(null)}>usuń</button>}
     </div>
+  );
+}
+
+// ---- where the bed stands: shares of the frame, one place for all photos ----
+// The same rules as studio/bed_placement.py, for the preview and the defaults.
+const MARGIN = 0.02;      // FRAME_MARGIN: kept free around the bed
+const FEET = 0.95;        // default floor line: in front of the wall on interior photos
+const CUT_EDGE = 640;     // preview size
+
+function loadImage(url) {
+  return new Promise((ok, no) => {
+    const img = new Image();
+    img.onload = () => ok(img);
+    img.onerror = () => no(new Error("image"));
+    img.src = url;
+  });
+}
+
+// The bed cut out of its packshot at preview size, and its box as shares of the photo.
+async function cutBed(photoUrl, maskUrl) {
+  const [photo, mask] = await Promise.all([loadImage(photoUrl), loadImage(maskUrl)]);
+  const k = Math.min(1, CUT_EDGE / Math.max(photo.naturalWidth, photo.naturalHeight));
+  const canvas = document.createElement("canvas");
+  const w = canvas.width = Math.max(1, Math.round(photo.naturalWidth * k));
+  const h = canvas.height = Math.max(1, Math.round(photo.naturalHeight * k));
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(mask, 0, 0, w, h);
+  const white = ctx.getImageData(0, 0, w, h).data;
+  ctx.drawImage(photo, 0, 0, w, h);
+  const out = ctx.getImageData(0, 0, w, h);
+  const cols = new Array(w).fill(0), rows = new Array(h).fill(0);
+  for (let i = 0; i < w * h; i++) {
+    out.data[i * 4 + 3] = white[i * 4];
+    if (white[i * 4] > 127) { cols[i % w]++; rows[(i / w) | 0]++; }
+  }
+  ctx.putImageData(out, 0, 0);
+  const inCol = n => n >= Math.max(1, h * 0.005), inRow = n => n >= Math.max(1, w * 0.005);   // no stray specks
+  if (!cols.some(inCol) || !rows.some(inRow)) return null;
+  return { canvas, w, h, x0: cols.findIndex(inCol) / w, y0: rows.findIndex(inRow) / h,
+    x1: (cols.findLastIndex(inCol) + 1) / w, y1: (rows.findLastIndex(inRow) + 1) / h };
+}
+const bedAspect = c => ((c.x1 - c.x0) * c.w) / ((c.y1 - c.y0) * c.h);
+const median = list => [...list].sort((a, b) => a - b)[list.length >> 1];
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+
+// One width at which every bed of the batch fits — the server would shrink a
+// single bed that does not, and it would no longer match the others.
+function widthLimit(cuts, ratio, feet) {
+  return Math.min(1 - 2 * MARGIN / ratio, ...cuts.map(c => (feet - MARGIN) * bedAspect(c) / ratio));
+}
+function autoPlace(cuts) {
+  return { width: median(cuts.map(c => c.x1 - c.x0)), centre: median(cuts.map(c => (c.x0 + c.x1) / 2)),
+    feet: Math.min(1 - MARGIN, Math.max(FEET, median(cuts.map(c => c.y1)))) };
+}
+
+function BedPreview({ room, cut, place, style }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    const W = canvas.width = CUT_EDGE, H = canvas.height = Math.round(CUT_EDGE / room.ratio);
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(room.img, 0, 0, W, H);
+    if (!cut || !place) return;
+    const width = place.width * W;
+    const centre = clamp(place.centre * W, MARGIN * H + width / 2, W - MARGIN * H - width / 2);
+    const k = width / ((cut.x1 - cut.x0) * cut.w);
+    ctx.drawImage(cut.canvas, centre - (cut.x0 + cut.x1) / 2 * cut.w * k, place.feet * H - cut.y1 * cut.h * k, cut.w * k, cut.h * k);
+  }, [room, cut, place && place.width, place && place.centre, place && place.feet]);
+  return <canvas ref={ref} style={{ display: "block", ...style }} />;
+}
+
+function PlaceSlider({ label, value, min, max, disabled, onChange }) {
+  return (
+    <label style={{ display: "grid", gridTemplateColumns: "104px 1fr 40px", gap: 10, alignItems: "center", fontSize: 12.5, marginTop: 8 }}>
+      <span>{label}</span>
+      <input type="range" min={min} max={max} step="0.005" value={value} disabled={disabled} style={{ width: "100%" }}
+        onChange={e => onChange(Number(e.target.value))} />
+      <span className="mono" style={{ textAlign: "right" }}>{Math.round(value * 100)}%</span>
+    </label>
   );
 }
 
@@ -128,7 +210,40 @@ function App() {
   // ---- step inputs ----------------------------------------------------------
   const asPhoto = (f) => f ? { file: f, url: URL.createObjectURL(f) } : null;
   const [background, setBackground] = useState(null);
-  const [bgNote, setBgNote] = useState("");
+  const [room, setRoom] = useState(null);               // the background, loaded: {img, ratio}
+  useEffect(() => {
+    let on = true;
+    setRoom(null);
+    if (background) loadImage(background.url)
+      .then(img => on && setRoom({ img, ratio: img.naturalWidth / img.naturalHeight })).catch(() => {});
+    return () => { on = false; };
+  }, [background]);
+  // Beds cut out for the preview, by mask address (a new mask → a new cut-out).
+  const [cuts, setCuts] = useState({});
+  const cutJobs = useRef(new Map());
+  const cutFor = (it) => {
+    const key = it.mask.mask_url;
+    if (!cutJobs.current.has(key)) cutJobs.current.set(key, cutBed(it.url, key).catch(() => null)
+      .then(cut => { setCuts(prev => ({ ...prev, [key]: cut })); return cut; }));
+    return cutJobs.current.get(key);
+  };
+  useEffect(() => { items.forEach(it => it.mask && cutFor(it)); }, [items]);
+  const cutOf = it => it.mask && cuts[it.mask.mask_url];
+  // null = automatic; the first run fixes it, so photos added later match the finished ones.
+  const [place, setPlace] = useState(null);
+  const placeFor = (list) => {
+    const beds = list.filter(Boolean);
+    if (!beds.length || !room) return null;
+    const wanted = place || autoPlace(beds);
+    const limit = widthLimit(beds, room.ratio, wanted.feet);
+    return { ...wanted, width: Math.min(wanted.width, limit), limit };
+  };
+  const placeKey = p => p && background ? `${background.url} ${[p.width, p.centre, p.feet].map(v => v.toFixed(4)).join(",")}` : "";
+  const bedCuts = items.map(cutOf).filter(Boolean);
+  const placed = placeFor(bedCuts);
+  const nowKey = placeKey(placed);
+  const movePlace = change => setPlace({ width: placed.width, centre: placed.centre, feet: placed.feet, ...change });
+  const [pattern, setPattern] = useState(null);         // {file, url} — a photo to read the place from
   const [fillOn, setFillOn] = useState({ mattress: true, bedding: false, plush: false });
   const [fillPhotos, setFillPhotos] = useState({});     // what it looks like
   const [layoutPhotos, setLayoutPhotos] = useState({}); // how it lies in a bed
@@ -153,17 +268,19 @@ function App() {
   const abortRef = useRef(null);
   useEffect(() => () => abortRef.current && abortRef.current.abort(), []);
 
-  const formFor = (step, it) => {
+  const formFor = (step, it, placeText) => {
     const fd = new FormData();
     fd.append("api_key", apiKey.trim());
     fd.append("model", modelId);
     if (step === "fill" && it.bg) fd.append("image_ref", it.bg.image_ref);
     else fd.append("image", it.file);
     if (step === "mask") return fd;
-    if (it.mask.file) fd.append("mask", it.mask.file); else fd.append("mask_ref", it.mask.mask_ref);
+    // A placed bed has moved, so the background render carries its own mask.
+    if (step === "fill" && it.bg && it.bg.mask_ref) fd.append("mask_ref", it.bg.mask_ref);
+    else if (it.mask.file) fd.append("mask", it.mask.file); else fd.append("mask_ref", it.mask.mask_ref);
     if (step === "bg") {
       fd.append("background", background.file);
-      fd.append("note", bgNote);
+      fd.append("place", placeText);
     } else {
       fd.append("items", chosen.map(i => i.id).join(","));
       for (const i of chosen) {
@@ -175,11 +292,11 @@ function App() {
     return fd;
   };
 
-  const runOne = async (step, it, controller) => {
+  const runOne = async (step, it, controller, key) => {
     patch(it.id, { state: step, error: null });
     const url = { mask: "/api/meli-scene/mask", bg: "/api/meli-scene/background", fill: "/api/meli-scene/fill" }[step];
     try {
-      const r = await fetch(url, { method: "POST", body: formFor(step, it), signal: controller.signal });
+      const r = await fetch(url, { method: "POST", body: formFor(step, it, key.split(" ")[1] || ""), signal: controller.signal });
       const data = await r.json().catch(() => null);
       if (!r.ok || !data || !data.success) {
         const err = { message: (data && data.error) || "Nie udało się wykonać edycji.", code: data && data.error_code, detail: data && data.detail_en };
@@ -189,11 +306,41 @@ function App() {
       }
       setSpent(s => s + Number(data.cost || 0));
       const later = step === "mask" ? { bg: null, fill: null } : step === "bg" ? { fill: null } : {};
-      patch(it.id, { state: "", [step]: data, ...later });
+      patch(it.id, { state: "", [step]: { ...data, key }, ...later });
     } catch {
       patch(it.id, { state: "", error: controller.signal.aborted ? null
         : { step, code: "NETWORK_TIMEOUT", message: "Błąd sieci lub przekroczono czas oczekiwania." } });
     }
+  };
+
+  // The place of the bed on a photo of one standing in a room → the sliders.
+  const readPattern = async () => {
+    if (busy) return;
+    setError(null);
+    if (!apiKey.trim()) { setError({ code: "MISSING_API_KEY", message: "Wklej klucz Google (AIza…) na górze strony." }); setShowKeyEdit(true); return; }
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setBusy("pattern");
+    const fd = new FormData();
+    fd.append("api_key", apiKey.trim());
+    fd.append("model", modelId);
+    fd.append("image", pattern.file);
+    try {
+      const r = await fetch("/api/meli-scene/mask", { method: "POST", body: fd, signal: controller.signal });
+      const data = await r.json().catch(() => null);
+      if (r.ok && data && data.success) {
+        setSpent(v => v + Number(data.cost || 0));
+        const bed = data.coverage >= 0.01 ? await cutBed(pattern.url, data.mask_url) : null;
+        if (bed) setPlace({ width: clamp(bed.x1 - bed.x0, .1, 1), centre: (bed.x0 + bed.x1) / 2, feet: clamp(bed.y1, .5, 1 - MARGIN) });
+        else setError({ code: "BAD_PLACE", message: "Nie widać łóżka na zdjęciu wzoru. Wybierz inne albo ustaw suwaki." });
+      } else {
+        setError({ code: data && data.error_code, detail: data && data.detail_en,
+          message: `Wzór ustawienia: ${(data && data.error) || "nie udało się zaznaczyć łóżka."}` });
+      }
+    } catch {
+      if (!controller.signal.aborted) setError({ code: "NETWORK_TIMEOUT", message: "Wzór ustawienia: błąd sieci lub przekroczono czas oczekiwania." });
+    }
+    setBusy("");
   };
 
   const run = async (step, targets) => {
@@ -203,6 +350,7 @@ function App() {
     if (!items.length) { setError({ code: "MISSING_BASE_IMAGE", message: "Dodaj folder ze zdjęciami łóżek (krok 1)." }); return; }
     if (step !== "mask" && !targets.length) { setError({ code: "MISSING_MASK", message: "Najpierw zaznacz maski łóżek (krok 1)." }); return; }
     if (step === "bg" && !background) { setError({ code: "MISSING_BACKGROUND", message: "Wgraj zdjęcie tła (krok 2)." }); return; }
+    if (step === "bg" && !room) { setError({ code: "BAD_BACKGROUND", message: "Zdjęcie tła jeszcze się wczytuje albo nie da się go odczytać." }); return; }
     if (step === "fill" && !chosen.length) { setError({ code: "MISSING_ITEMS", message: "Wybierz, co dodać do łóżek (krok 3)." }); return; }
     const controller = new AbortController();
     abortRef.current = controller;
@@ -210,9 +358,15 @@ function App() {
     setView(step);
     const ids = new Set(targets.map(t => t.id));
     setItems(list => list.map(it => ids.has(it.id) ? { ...it, state: "queued", error: null } : it));
+    let key = "";
+    if (step === "bg") {
+      const at = placeFor(await Promise.all(items.filter(it => it.mask).map(cutFor)));
+      key = placeKey(at);
+      if (at) setPlace({ width: at.width, centre: at.centre, feet: at.feet });
+    }
     const queue = [...targets];
     const worker = async () => {
-      while (queue.length && !controller.signal.aborted) await runOne(step, queue.shift(), controller);
+      while (queue.length && !controller.signal.aborted) await runOne(step, queue.shift(), controller, key);
     };
     await Promise.all(Array.from({ length: Math.min(PARALLEL, queue.length) }, worker));
     setItems(list => list.map(it => it.state ? { ...it, state: "" } : it));
@@ -222,6 +376,10 @@ function App() {
   const unmasked = items.filter(it => !it.mask);
   const masked = items.filter(it => it.mask);
   const maskTargets = unmasked.length ? unmasked : items;
+  // A background made for another place or another room would not match the rest.
+  const stale = it => !!it.bg && !!nowKey && it.bg.key !== nowKey;
+  const bgMissing = masked.filter(it => !it.bg || stale(it));
+  const bgTargets = bgMissing.length ? bgMissing : masked;
   const failed = items.filter(it => it.error);
   const count = { photo: items.length, mask: masked.length, bg: items.filter(it => it.bg).length, fill: items.filter(it => it.fill).length };
   // What the current view offers for download: results only, never masks.
@@ -299,14 +457,18 @@ function App() {
               <div className="mb-grid">
                 {items.map(it => {
                   const shown = view === "bg" || view === "fill" ? it[view] : null;
-                  const warning = view === "mask" ? it.mask && it.mask.warning : shown && shown.warning;
+                  const warning = view === "mask" ? it.mask && it.mask.warning
+                    : [shown && shown.warning, shown && stale(it) && "zrobione przy innym ustawieniu łóżka lub tle — ponów krok 2"].filter(Boolean).join(" · ");
                   const missing = view !== "photo" && !it[view] && !it.state && !it.error;
+                  const preview = view === "bg" && !shown && room && placed && cutOf(it);
                   return (
                     <figure key={it.id} className={"mb-tile " + (it.error ? "error" : view !== "photo" && it[view] ? "done" : "")}>
                       <div className="mb-img">
+                        {preview ? <BedPreview room={room} cut={preview} place={placed} style={{ width: "100%", height: "100%", objectFit: "contain" }} /> : (
                         <img src={shown ? shown.image_url : it.url} alt={it.file.name}
                           style={missing ? { opacity: .35 } : undefined}
                           onLoad={e => { if (!shown && !it.w) patch(it.id, { w: e.target.naturalWidth, h: e.target.naturalHeight }); }} />
+                        )}
                         {/* photo × mask: only the marked bed stays visible */}
                         {view === "mask" && it.mask && (
                           <img src={it.mask.mask_url} alt="maska łóżka" style={{ position: "absolute", inset: 0, mixBlendMode: "multiply" }} />
@@ -341,6 +503,7 @@ function App() {
                         )}
                       </figcaption>
                       {warning && <div className="hint" style={{ color: "#a4471b" }}>{warning}</div>}
+                      {preview && !it.state && !it.error && <div className="hint">podgląd ustawienia, jeszcze bez cieni</div>}
                     </figure>
                   );
                 })}
@@ -402,12 +565,31 @@ function App() {
             <div className="title serif">Tło</div>
             <div className="summary">{background ? background.file.name : "wymagane"}</div>
           </div>
-          <p className="sec-help">Jedno zdjęcie wnętrza dla wszystkich łóżek. Model dopasowuje jego perspektywę do każdego ujęcia i dodaje cienie; samo łóżko zostaje z oryginalnego zdjęcia.</p>
+          <p className="sec-help">Jedno zdjęcie pustego pokoju dla wszystkich łóżek. Każde łóżko staje w tym samym miejscu i w tej samej szerokości, a tło i łóżko zostają co do piksela takie jak na zdjęciach; model dodaje tylko cienie.</p>
           <div className="sec-body">
-            <PhotoSlot photo={background} label="zdjęcie tła" disabled={!!busy} onPick={f => setBackground(asPhoto(f))} />
-            <div className="field-lbl" style={{ marginTop: 14 }}>dodatkowe polecenie (opcjonalnie, po angielsku)</div>
-            <textarea className="input" value={bgNote} maxLength={400} placeholder="np. leave the rug out" onChange={e => setBgNote(e.target.value)} />
-            {stepButton("bg", masked, "Zastosuj tło do wszystkich")}
+            <PhotoSlot photo={background} label="zdjęcie tła (bez łóżka)" disabled={!!busy}
+              onPick={f => { setBackground(asPhoto(f)); if (f && masked.length) setView("bg"); }} />
+            {placed && (
+              <>
+                <div className="field-lbl" style={{ marginTop: 14 }}>ustawienie łóżka — wspólne dla całej partii</div>
+                <BedPreview room={room} cut={bedCuts[0]} place={placed} style={{ width: "100%", borderRadius: 8 }} />
+                <PlaceSlider label="szerokość łóżka" value={placed.width} min={Math.min(.2, placed.limit)} max={placed.limit} disabled={!!busy} onChange={width => movePlace({ width })} />
+                <PlaceSlider label="lewo / prawo" value={placed.centre} min={0} max={1} disabled={!!busy} onChange={centre => movePlace({ centre })} />
+                <PlaceSlider label="linia podłogi" value={placed.feet} min={.5} max={1 - MARGIN} disabled={!!busy} onChange={feet => movePlace({ feet })} />
+                <div className="hint">ustaw linię podłogi tak, żeby także tylne nogi stały na podłodze, a nie na ścianie</div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10, alignItems: "center" }}>
+                  {place && <button className="meli-own" disabled={!!busy} onClick={() => setPlace(null)}>ustaw automatycznie</button>}
+                  <PhotoSlot photo={pattern} label="wzór: zdjęcie stojącego łóżka" disabled={!!busy} onPick={f => setPattern(asPhoto(f))} />
+                  {pattern && (
+                    <button className="meli-own" disabled={!!busy} onClick={readPattern}>
+                      {busy === "pattern" ? "czytam wzór…" : `ustaw jak na wzorze${model ? ` · ~$${(model.prices["2K"] || 0).toFixed(2)}` : ""}`}
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+            {background && !placed && <div className="hint">podgląd i ustawienie łóżka pojawią się, gdy będą maski (krok 1)</div>}
+            {stepButton("bg", bgTargets, masked.length && !bgMissing.length ? "Zastosuj tło od nowa" : "Zastosuj tło")}
             {items.length > 0 && masked.length > 0 && unmasked.length > 0 && <div className="hint">{unmasked.length} zdj. bez maski zostanie pominiętych</div>}
           </div>
         </div>
@@ -454,7 +636,7 @@ function App() {
 
         <div className="form-foot">
           <div className="foot-summary">
-            <div className="foot-lead">{busy ? `${STEP_VERB[busy]} zostało ${inRun}` : "Gotowe"}</div>
+            <div className="foot-lead">{busy === "pattern" ? "czytam wzór ustawienia…" : busy ? `${STEP_VERB[busy]} zostało ${inRun}` : "Gotowe"}</div>
             <div className="foot-meta">
               <span className="mono">{model ? model.label : "—"}</span><span className="dot">·</span>
               <span className="mono">{items.length} zdj.</span>
