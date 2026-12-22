@@ -119,6 +119,54 @@ test("no credit: the batch pauses itself, says why, and goes on after the click"
   await expect(app.getByRole("alert")).toHaveCount(0);
 });
 
+test("an answer that was on its way during a click does not bring the old state back", async ({ app }) => {
+  await app.goto("/meli-scene");
+  await files(app).setInputFiles(await photos(app, ["s1.png", "s2.png", "s3.png", "s4.png", "s5.png"]));
+  await expect(tiles(app)).toHaveCount(5);
+  let resumed: () => void = () => undefined;
+  const click = new Promise<void>((done) => {
+    resumed = done;
+  });
+  let paused = false;
+  let late = false;
+  await app.route("**/api/batches/*", async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    const batch = await response.json();
+    // "paused, nothing running", or "nothing new" since the page knew exactly that
+    if (paused && !late && (batch.unchanged || !batch.step_counts.running)) {
+      late = true;
+      await click;
+      await new Promise((done) => setTimeout(done, 500));
+    }
+    await route.fulfill({ response });
+  });
+  await step(app, "Zdjęcia i maski")
+    .getByRole("button", { name: /Zaznacz maski/ })
+    .click();
+  await app.getByRole("button", { name: "Wstrzymaj" }).click();
+  await expect(app.getByRole("alert")).toContainText("Partia wstrzymana");
+  paused = true;
+  await expect.poll(() => late, { timeout: 25_000 }).toBe(true); // an idle batch is asked for every 15 s
+  await app.getByRole("button", { name: "Wznów" }).click();
+  resumed();
+  await app.waitForTimeout(1000);
+  await expect(app.getByRole("alert")).toHaveCount(0, { timeout: 100 });
+  await view(app, "maska", 5);
+  await app.unrouteAll({ behavior: "ignoreErrors" });
+});
+
+test("a passing trouble of the model is tried again without a click", async ({ app }) => {
+  await app.goto("/meli-scene");
+  await files(app).setInputFiles(await photos(app, ["r1 [[fail-once:MODEL_OVERLOADED]].png", "r2.png"]));
+  await expect(tiles(app)).toHaveCount(2);
+  await step(app, "Zdjęcia i maski")
+    .getByRole("button", { name: /Zaznacz maski/ })
+    .click();
+  await view(app, "maska", 2);
+  await expect(app.getByRole("button", { name: "Ponów" })).toHaveCount(0);
+});
+
 test("the tab closes while sending: sent photos stay, the same folder sends the rest", async ({ app }) => {
   const names = ["d1.png", "d2.png", "d3.png", "d4.png", "d5.png"];
   const all = await photos(app, names);
@@ -187,6 +235,31 @@ test("an own mask and an own place; a new mask puts the background out of date",
   await view(app, "tło", 1);
   await app.getByRole("button", { name: "tło 1", exact: true }).click();
   await expect(tile(app, "e1.png")).toContainText("wcześniejszy krok zmieniono");
+});
+
+test("the beds stand as on a pattern photo, and automatically again", async ({ app }) => {
+  await app.goto("/meli-scene");
+  await files(app).setInputFiles(await photos(app, ["g1.png"]));
+  await step(app, "Zdjęcia i maski")
+    .getByRole("button", { name: /Zaznacz maski/ })
+    .click();
+  await view(app, "maska", 1);
+  await app
+    .getByTestId("background")
+    .locator("input")
+    .setInputFiles(await photo(app, "pokoj.png", 90));
+  const floor = app.getByLabel("linia podłogi");
+  await expect(floor).toBeVisible();
+  const automatic = await floor.inputValue();
+  await app
+    .getByTestId("pattern")
+    .locator("input")
+    .setInputFiles(await photo(app, "wzor.png", 40));
+  await app.getByRole("button", { name: /ustaw jak na wzorze/ }).click();
+  // on the drawn photo the bed ends at 520 of 675 px
+  await expect.poll(async () => Math.abs(Number(await floor.inputValue()) - 520 / 675)).toBeLessThan(0.02);
+  await app.getByRole("button", { name: "ustaw automatycznie" }).click();
+  await expect(floor).toHaveValue(automatic);
 });
 
 test("filling with separate photos, then renaming and deleting the batch", async ({ app }) => {
