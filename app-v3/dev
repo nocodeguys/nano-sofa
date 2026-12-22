@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Runs the whole app on this computer: ./dev  → http://localhost:8010
+#
+#   PORT=8020 ./dev     another copy with its own database and files
+#   FAKE_AI=0 GEMINI_API_KEY=… ./dev     real (paid) renders; the default is fake ones
+#
+# Pages with live reload: `cd frontend && API=http://localhost:8010 npm run dev`
+set -euo pipefail
+cd "$(dirname "$0")"
+export PORT=${PORT:-8010} HOST=${HOST:-127.0.0.1} FAKE_AI=${FAKE_AI:-1}
+export ADMIN_EMAIL=${ADMIN_EMAIL:-admin@example.com} ADMIN_PASSWORD=${ADMIN_PASSWORD:-probne-haslo-1}
+export DATA_DIR=${DATA_DIR:-$PWD/data/dev-$PORT}
+python=${PYTHON:-python3}
+
+if [ -z "${DATABASE_URL:-}" ]; then
+  server=$(scripts/test-db.sh)
+  export DATABASE_URL="${server%/*}/nano_dev_$PORT"
+  "$python" - "$server" "nano_dev_$PORT" <<'PY'
+import sys, psycopg
+server, name = sys.argv[1:]
+with psycopg.connect(server, autocommit=True) as c:
+    if not c.execute("select 1 from pg_database where datname = %s", (name,)).fetchone():
+        c.execute(f'create database "{name}"')
+PY
+fi
+[ -f frontend/dist/index.html ] || (cd frontend && npm ci && npm run build)
+
+cd backend
+"$python" -m nano.migrate
+"$python" -m nano.worker & worker=$!
+"$python" -m nano.web & web=$!
+trap 'kill $worker $web 2>/dev/null; wait' EXIT INT TERM
+echo "Nano Sofa: http://localhost:$PORT   login: $ADMIN_EMAIL / $ADMIN_PASSWORD"
+wait -n

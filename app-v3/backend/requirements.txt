@@ -1,0 +1,8 @@
+# The image engine (app/ and app-v2/studio) keeps its own pinned list.
+-r ../../app-v2/requirements.txt
+sqlalchemy==2.1.10
+psycopg[binary]==3.3.10
+alembic==1.20.1
+pydantic-settings==2.16.4
+dbos==3.9.0
+boto3==1.45.7

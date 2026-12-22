@@ -1,0 +1,122 @@
+"""The job queue. The only file that knows about the DBOS library.
+
+A step row and its queue entry are written in the same database transaction, so
+neither exists without the other. DBOS restarts jobs that a crash cut off; the
+runner (``nano.jobs.runner``) makes sure that a second start does no harm.
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+from collections.abc import Callable
+from functools import lru_cache
+from typing import Any
+
+import sqlalchemy as sa
+from dbos import DBOS, DBOSClient, EnqueueOptions
+from sqlalchemy.orm import Session
+
+from nano.db import get_engine
+from nano.models import Step
+from nano.settings import get_settings
+
+log = logging.getLogger("nano.queue")
+
+BATCH_QUEUE, SINGLE_QUEUE = "batch", "single"
+_WORKFLOW = "run_step"
+# Fixed on purpose: a new release must pick up the jobs of the old one.
+_APP_VERSION = "1"
+_LIVE = ["ENQUEUED", "PENDING", "DELAYED"]
+
+
+def _url() -> str:
+    return get_settings().sqlalchemy_url.replace("postgresql+psycopg://", "postgresql://")
+
+
+def migrate() -> None:
+    """Create or update the library's own tables (schema ``dbos``)."""
+    DBOS.migrate(_url())
+
+
+@lru_cache
+def _client() -> DBOSClient:
+    return DBOSClient(system_database_engine=get_engine())
+
+
+def workflow_id(step: Step) -> str:
+    return f"{step.id}-{step.run_no}"
+
+
+def enqueue(session: Session, step: Step, *, single: bool, delay_s: float = 0) -> None:
+    """Queue one run of a step inside the caller's transaction."""
+    session.flush()
+    options: EnqueueOptions = {
+        "workflow_name": _WORKFLOW,
+        "queue_name": SINGLE_QUEUE if single else BATCH_QUEUE,
+        "workflow_id": workflow_id(step),
+        "app_version": _APP_VERSION,
+    }
+    if delay_s > 0:
+        options["delay_seconds"] = delay_s
+    _client().enqueue_in_transaction(session, options, step.id, step.run_no)
+
+
+def live_ids(session: Session, ids: list[str]) -> set[str]:
+    """Which of these queue entries are still waiting or running."""
+    if not ids:
+        return set()
+    query = sa.text(
+        "select workflow_uuid from dbos.workflow_status where workflow_uuid = any(:ids) and status = any(:s)"
+    )
+    return set(session.scalars(query, {"ids": ids, "s": _LIVE}))
+
+
+def start_worker(run_step: Callable[[str, int], None], every: list[tuple[str, str, Callable[[], None]]]) -> None:
+    """Start taking jobs. ``every``: (name, cron line, function) for regular chores."""
+    settings = get_settings()
+    DBOS(
+        config={
+            "name": "nano-sofa",
+            "system_database_url": _url(),
+            "application_version": _APP_VERSION,
+            "executor_id": "worker",
+            "log_level": "WARNING",
+        }
+    )
+
+    @DBOS.workflow(name=_WORKFLOW, max_recovery_attempts=20)
+    def workflow(step_id: str, run_no: int) -> None:
+        run_step(step_id, run_no)
+
+    chores: list[tuple[str, str, Any]] = []
+    for name, cron, function in every:
+        chores.append((name, cron, _chore(name, function)))
+    DBOS.launch()
+    DBOS.register_queue(BATCH_QUEUE, worker_concurrency=settings.batch_concurrency, polling_interval_sec=0.5)
+    DBOS.register_queue(SINGLE_QUEUE, worker_concurrency=settings.single_concurrency, polling_interval_sec=0.3)
+    DBOS.apply_schedules(
+        [{"schedule_name": name, "workflow_fn": chore, "schedule": cron} for name, cron, chore in chores]
+    )
+
+
+def _chore(name: str, function: Callable[[], None]) -> Any:
+    busy = threading.Lock()
+
+    @DBOS.workflow(name=f"chore_{name}")
+    def chore(_scheduled: Any, _context: Any) -> None:
+        if not busy.acquire(blocking=False):
+            return
+        try:
+            function()
+        except Exception:
+            log.exception("chore %s failed", name)
+        finally:
+            busy.release()
+
+    return chore
+
+
+def stop_worker(wait_s: int) -> None:
+    """Take no new jobs and give the running ones time to finish."""
+    DBOS.destroy(workflow_completion_timeout_sec=wait_s)

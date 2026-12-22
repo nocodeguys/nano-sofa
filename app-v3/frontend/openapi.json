@@ -1,0 +1,2391 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Nano Sofa",
+  "version": "1"
+ },
+ "paths": {
+  "/api/auth/login": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Login",
+    "operationId": "login",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoginIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Client Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/auth/logout": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Logout",
+    "operationId": "logout",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "description": "Client Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/auth/me": {
+   "get": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Me",
+    "operationId": "me",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Client Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/auth/password": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Change Password",
+    "operationId": "change_password",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PasswordIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Client Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/jobs": {
+   "post": {
+    "tags": [
+     "batches"
+    ],
+    "summary": "Create Job",
+    "description": "Order one or more renders. Returns at once; watch ``GET /api/batches/{id}``.",
+    "operationId": "create_job",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/JobIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Client Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/batches": {
+   "get": {
+    "tags": [
+     "batches"
+    ],
+    "summary": "List Batches",
+    "description": "Newest first.",
+    "operationId": "list_batches",
+    "parameters": [
+     {
+      "name": "kind",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Kind"
+      }
+     },
+     {
+      "name": "mine",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Mine"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 30,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/BatchSummary"
+         },
+         "title": "Response List Batches Api Batches Get"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/batches/{batch_id}": {
+   "get": {
+    "tags": [
+     "batches"
+    ],
+    "summary": "Get Batch",
+    "description": "Pages ask with ``since`` = the version they show; most answers are then tiny.",
+    "operationId": "get_batch",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     },
+     {
+      "name": "since",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Since"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/BatchOut"
+          },
+          {
+           "$ref": "#/components/schemas/BatchUnchanged"
+          }
+         ],
+         "title": "Response Get Batch Api Batches  Batch Id  Get"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   },
+   "patch": {
+    "tags": [
+     "batches"
+    ],
+    "summary": "Patch Batch",
+    "operationId": "patch_batch",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BatchPatch"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "batches"
+    ],
+    "summary": "Delete Batch",
+    "description": "The batch with its photos and renders. There is no undo.",
+    "operationId": "delete_batch",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/batches/{batch_id}/pause": {
+   "post": {
+    "tags": [
+     "batches"
+    ],
+    "summary": "Pause Batch",
+    "operationId": "pause_batch",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/batches/{batch_id}/resume": {
+   "post": {
+    "tags": [
+     "batches"
+    ],
+    "summary": "Resume Batch",
+    "operationId": "resume_batch",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/batches/{batch_id}/cancel": {
+   "post": {
+    "tags": [
+     "batches"
+    ],
+    "summary": "Cancel Batch",
+    "operationId": "cancel_batch",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/batches/{batch_id}/retry": {
+   "post": {
+    "tags": [
+     "batches"
+    ],
+    "summary": "Retry Batch",
+    "description": "Try the failed renders again (all of them, or only these photos).",
+    "operationId": "retry_batch",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ItemsIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/batches/{batch_id}/items": {
+   "post": {
+    "tags": [
+     "batches"
+    ],
+    "summary": "Add Job Item",
+    "description": "One more render in an existing batch (e.g. another colour in a series).",
+    "operationId": "add_job_item",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/JobItemIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/batches/{batch_id}/items/{item_id}": {
+   "patch": {
+    "tags": [
+     "batches"
+    ],
+    "summary": "Patch Item",
+    "operationId": "patch_item",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     },
+     {
+      "name": "item_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Item Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ItemPatch"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "batches"
+    ],
+    "summary": "Delete Item",
+    "operationId": "delete_item",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     },
+     {
+      "name": "item_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Item Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/batches/{batch_id}/items/{item_id}/steps": {
+   "post": {
+    "tags": [
+     "batches"
+    ],
+    "summary": "Redo Item",
+    "description": "Render this photo again. The former result stays in the history.",
+    "operationId": "redo_item",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     },
+     {
+      "name": "item_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Item Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/JobItemIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/outputs-zip": {
+   "post": {
+    "tags": [
+     "batches"
+    ],
+    "summary": "Download Zip",
+    "description": "These renders as one ZIP, under the given names.",
+    "operationId": "download_zip",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ZipIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "description": "Client Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/app-config": {
+   "get": {
+    "tags": [
+     "config"
+    ],
+    "summary": "App Config",
+    "operationId": "app_config",
+    "parameters": [
+     {
+      "name": "which",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "published",
+        "draft"
+       ],
+       "type": "string",
+       "default": "published",
+       "title": "Which"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AppConfig"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/catalogue-files/{digest}/{name}": {
+   "get": {
+    "tags": [
+     "config"
+    ],
+    "summary": "Catalogue File",
+    "description": "A swatch or backdrop picture, by content hash (any catalogue version).",
+    "operationId": "catalogue_file",
+    "parameters": [
+     {
+      "name": "digest",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Digest"
+      }
+     },
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/engine/{path}": {
+   "get": {
+    "tags": [
+     "config"
+    ],
+    "summary": "Engine Read",
+    "description": "The engine's own read-only answers: ``config``, ``eta``, ``param-docs``,\n``video-models``, ``meli/config``, ``retusz/config``.",
+    "operationId": "engine_read",
+    "parameters": [
+     {
+      "name": "path",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Path"
+      }
+     },
+     {
+      "name": "which",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "published",
+        "draft"
+       ],
+       "type": "string",
+       "default": "published",
+       "title": "Which"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Engine Read Api Engine  Path  Get"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/healthz": {
+   "get": {
+    "tags": [
+     "system"
+    ],
+    "summary": "Healthz",
+    "operationId": "healthz",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Health"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Client Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/system": {
+   "get": {
+    "tags": [
+     "system"
+    ],
+    "summary": "System Status",
+    "operationId": "system_status",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SystemStatus"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Client Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/uploads": {
+   "post": {
+    "tags": [
+     "files"
+    ],
+    "summary": "Upload Photo",
+    "operationId": "upload_photo",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_photo_api_uploads_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UploadOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Client Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/uploads/{upload_id}": {
+   "get": {
+    "tags": [
+     "files"
+    ],
+    "summary": "Get Upload",
+    "operationId": "get_upload",
+    "parameters": [
+     {
+      "name": "upload_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Upload Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UploadOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/uploads/{upload_id}/file": {
+   "get": {
+    "tags": [
+     "files"
+    ],
+    "summary": "Get Upload File",
+    "operationId": "get_upload_file",
+    "parameters": [
+     {
+      "name": "upload_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Upload Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/uploads/{upload_id}/thumb": {
+   "get": {
+    "tags": [
+     "files"
+    ],
+    "summary": "Get Upload Thumb",
+    "operationId": "get_upload_thumb",
+    "parameters": [
+     {
+      "name": "upload_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Upload Id"
+      }
+     },
+     {
+      "name": "w",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 480,
+       "title": "W"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/outputs/{name}": {
+   "get": {
+    "tags": [
+     "files"
+    ],
+    "summary": "Get Output",
+    "description": "A render. ``?download=name.jpg`` makes the browser save it under that name.",
+    "operationId": "get_output",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     },
+     {
+      "name": "download",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Download"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/outputs/{name}/thumb": {
+   "get": {
+    "tags": [
+     "files"
+    ],
+    "summary": "Get Output Thumb",
+    "operationId": "get_output_thumb",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     },
+     {
+      "name": "w",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 480,
+       "title": "W"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AppConfig": {
+    "properties": {
+     "catalogue_version_id": {
+      "type": "integer",
+      "title": "Catalogue Version Id"
+     },
+     "catalog": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Catalog"
+     },
+     "default_models": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Default Models"
+     },
+     "files": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Files"
+     },
+     "max_batch_photos": {
+      "type": "integer",
+      "title": "Max Batch Photos"
+     },
+     "max_upload_mb": {
+      "type": "integer",
+      "title": "Max Upload Mb"
+     },
+     "fake_ai": {
+      "type": "boolean",
+      "title": "Fake Ai"
+     }
+    },
+    "type": "object",
+    "required": [
+     "catalogue_version_id",
+     "catalog",
+     "default_models",
+     "files",
+     "max_batch_photos",
+     "max_upload_mb",
+     "fake_ai"
+    ],
+    "title": "AppConfig"
+   },
+   "BatchOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "active",
+       "paused",
+       "cancelled"
+      ],
+      "title": "Status"
+     },
+     "pause_code": {
+      "type": "string",
+      "title": "Pause Code"
+     },
+     "pause_reason": {
+      "type": "string",
+      "title": "Pause Reason"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "catalogue_version_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Catalogue Version Id"
+     },
+     "user_name": {
+      "type": "string",
+      "title": "User Name"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     },
+     "item_count": {
+      "type": "integer",
+      "title": "Item Count"
+     },
+     "accepted_count": {
+      "type": "integer",
+      "title": "Accepted Count"
+     },
+     "step_counts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Step Counts"
+     },
+     "cost": {
+      "type": "number",
+      "title": "Cost",
+      "description": "USD, with every repeated render"
+     },
+     "preview_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preview Url"
+     },
+     "settings": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Settings"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ItemOut"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "title",
+     "status",
+     "pause_code",
+     "pause_reason",
+     "version",
+     "catalogue_version_id",
+     "user_name",
+     "created_at",
+     "updated_at",
+     "item_count",
+     "accepted_count",
+     "step_counts",
+     "cost",
+     "preview_url",
+     "settings",
+     "items"
+    ],
+    "title": "BatchOut"
+   },
+   "BatchPatch": {
+    "properties": {
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "settings": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Settings",
+      "description": "merged into the present settings, key by key"
+     }
+    },
+    "type": "object",
+    "title": "BatchPatch"
+   },
+   "BatchSummary": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "active",
+       "paused",
+       "cancelled"
+      ],
+      "title": "Status"
+     },
+     "pause_code": {
+      "type": "string",
+      "title": "Pause Code"
+     },
+     "pause_reason": {
+      "type": "string",
+      "title": "Pause Reason"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "catalogue_version_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Catalogue Version Id"
+     },
+     "user_name": {
+      "type": "string",
+      "title": "User Name"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     },
+     "item_count": {
+      "type": "integer",
+      "title": "Item Count"
+     },
+     "accepted_count": {
+      "type": "integer",
+      "title": "Accepted Count"
+     },
+     "step_counts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Step Counts"
+     },
+     "cost": {
+      "type": "number",
+      "title": "Cost",
+      "description": "USD, with every repeated render"
+     },
+     "preview_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preview Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "title",
+     "status",
+     "pause_code",
+     "pause_reason",
+     "version",
+     "catalogue_version_id",
+     "user_name",
+     "created_at",
+     "updated_at",
+     "item_count",
+     "accepted_count",
+     "step_counts",
+     "cost",
+     "preview_url"
+    ],
+    "title": "BatchSummary"
+   },
+   "BatchUnchanged": {
+    "properties": {
+     "unchanged": {
+      "type": "boolean",
+      "const": true,
+      "title": "Unchanged",
+      "default": true
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     }
+    },
+    "type": "object",
+    "required": [
+     "version"
+    ],
+    "title": "BatchUnchanged",
+    "description": "The answer to ``GET /api/batches/{id}?since=N`` when nothing is newer than N."
+   },
+   "Body_upload_photo_api_uploads_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_upload_photo_api_uploads_post"
+   },
+   "ErrorOut": {
+    "properties": {
+     "error": {
+      "type": "string",
+      "title": "Error"
+     },
+     "error_code": {
+      "type": "string",
+      "title": "Error Code"
+     }
+    },
+    "type": "object",
+    "required": [
+     "error",
+     "error_code"
+    ],
+    "title": "ErrorOut"
+   },
+   "FileRef": {
+    "properties": {
+     "field": {
+      "type": "string",
+      "title": "Field"
+     },
+     "upload": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Upload"
+     },
+     "output": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Output"
+     }
+    },
+    "type": "object",
+    "required": [
+     "field"
+    ],
+    "title": "FileRef",
+    "description": "A picture for one form field: an upload id, or the name of an earlier render."
+   },
+   "Health": {
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "title": "Ok"
+     },
+     "build": {
+      "type": "string",
+      "title": "Build"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ok",
+     "build"
+    ],
+    "title": "Health"
+   },
+   "ItemOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "position": {
+      "type": "integer",
+      "title": "Position"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "params": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Params"
+     },
+     "verdict": {
+      "type": "string",
+      "enum": [
+       "",
+       "accepted",
+       "rejected"
+      ],
+      "title": "Verdict"
+     },
+     "upload": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/UploadOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/StepOut"
+      },
+      "type": "array",
+      "title": "Steps"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "position",
+     "name",
+     "params",
+     "verdict",
+     "upload",
+     "steps"
+    ],
+    "title": "ItemOut"
+   },
+   "ItemPatch": {
+    "properties": {
+     "verdict": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "",
+         "accepted",
+         "rejected"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verdict"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "params": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Params",
+      "description": "merged into the present params, key by key"
+     }
+    },
+    "type": "object",
+    "title": "ItemPatch"
+   },
+   "ItemsIn": {
+    "properties": {
+     "item_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Ids",
+      "description": "empty = all"
+     }
+    },
+    "type": "object",
+    "title": "ItemsIn"
+   },
+   "JobIn": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "maxLength": 24,
+      "title": "Kind"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title",
+      "default": ""
+     },
+     "settings": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Settings"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/JobItemIn"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Items"
+     },
+     "client_token": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Token",
+      "description": "random per click; a repeat returns the same batch"
+     },
+     "use_draft": {
+      "type": "boolean",
+      "title": "Use Draft",
+      "description": "render with the unpublished catalogue draft",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "items"
+    ],
+    "title": "JobIn"
+   },
+   "JobItemIn": {
+    "properties": {
+     "action": {
+      "type": "string",
+      "title": "Action"
+     },
+     "fields": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Fields"
+     },
+     "files": {
+      "items": {
+       "$ref": "#/components/schemas/FileRef"
+      },
+      "type": "array",
+      "title": "Files"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name",
+      "default": ""
+     },
+     "upload_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Upload Id",
+      "description": "the photo to show beside the result"
+     },
+     "params": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Params",
+      "description": "free notes of the page, returned as they are"
+     },
+     "key": {
+      "type": "string",
+      "title": "Key",
+      "default": "render"
+     }
+    },
+    "type": "object",
+    "required": [
+     "action"
+    ],
+    "title": "JobItemIn"
+   },
+   "LoginIn": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "password": {
+      "type": "string",
+      "title": "Password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "password"
+    ],
+    "title": "LoginIn"
+   },
+   "PasswordIn": {
+    "properties": {
+     "current": {
+      "type": "string",
+      "title": "Current"
+     },
+     "new": {
+      "type": "string",
+      "title": "New"
+     }
+    },
+    "type": "object",
+    "required": [
+     "current",
+     "new"
+    ],
+    "title": "PasswordIn"
+   },
+   "StepOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "item_id": {
+      "type": "string",
+      "title": "Item Id"
+     },
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "action": {
+      "type": "string",
+      "title": "Action"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "queued",
+       "running",
+       "paused",
+       "done",
+       "failed",
+       "cancelled"
+      ],
+      "title": "Status"
+     },
+     "superseded": {
+      "type": "boolean",
+      "title": "Superseded"
+     },
+     "attempts": {
+      "type": "integer",
+      "title": "Attempts"
+     },
+     "cost": {
+      "type": "number",
+      "title": "Cost"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "fields": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Fields"
+     },
+     "files": {
+      "items": {
+       "additionalProperties": {
+        "type": "string"
+       },
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Files"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Result"
+     },
+     "error_code": {
+      "type": "string",
+      "title": "Error Code"
+     },
+     "error": {
+      "type": "string",
+      "title": "Error"
+     },
+     "error_detail": {
+      "type": "string",
+      "title": "Error Detail"
+     },
+     "retryable": {
+      "type": "boolean",
+      "title": "Retryable"
+     },
+     "queued_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Queued At"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "item_id",
+     "key",
+     "action",
+     "label",
+     "status",
+     "superseded",
+     "attempts",
+     "cost",
+     "model",
+     "fields",
+     "files",
+     "result",
+     "error_code",
+     "error",
+     "error_detail",
+     "retryable",
+     "queued_at",
+     "started_at",
+     "finished_at"
+    ],
+    "title": "StepOut",
+    "description": "One render. ``result`` is the engine's answer: ``image_url``, ``mask_url``,\n``video_url``, ``warning``, ``generation_id`` … depending on the action."
+   },
+   "SystemStatus": {
+    "properties": {
+     "build": {
+      "type": "string",
+      "title": "Build"
+     },
+     "worker_alive": {
+      "type": "boolean",
+      "title": "Worker Alive"
+     },
+     "worker_build": {
+      "type": "string",
+      "title": "Worker Build"
+     },
+     "jobs_waiting": {
+      "type": "integer",
+      "title": "Jobs Waiting"
+     },
+     "jobs_running": {
+      "type": "integer",
+      "title": "Jobs Running"
+     },
+     "disk_percent": {
+      "type": "number",
+      "title": "Disk Percent"
+     },
+     "disk_warning": {
+      "type": "boolean",
+      "title": "Disk Warning"
+     },
+     "keys": {
+      "additionalProperties": {
+       "type": "boolean"
+      },
+      "type": "object",
+      "title": "Keys"
+     },
+     "backup": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Backup"
+     },
+     "fake_ai": {
+      "type": "boolean",
+      "title": "Fake Ai"
+     }
+    },
+    "type": "object",
+    "required": [
+     "build",
+     "worker_alive",
+     "worker_build",
+     "jobs_waiting",
+     "jobs_running",
+     "disk_percent",
+     "disk_warning",
+     "keys",
+     "backup",
+     "fake_ai"
+    ],
+    "title": "SystemStatus"
+   },
+   "UploadOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "width": {
+      "type": "integer",
+      "title": "Width"
+     },
+     "height": {
+      "type": "integer",
+      "title": "Height"
+     },
+     "bytes": {
+      "type": "integer",
+      "title": "Bytes"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url"
+     },
+     "thumb_url": {
+      "type": "string",
+      "title": "Thumb Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "width",
+     "height",
+     "bytes",
+     "url",
+     "thumb_url"
+    ],
+    "title": "UploadOut"
+   },
+   "UserOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "admin",
+       "user"
+      ],
+      "title": "Role"
+     },
+     "active": {
+      "type": "boolean",
+      "title": "Active"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "last_login_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Login At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "email",
+     "name",
+     "role",
+     "active",
+     "created_at",
+     "last_login_at"
+    ],
+    "title": "UserOut"
+   },
+   "ZipEntry": {
+    "properties": {
+     "output": {
+      "type": "string",
+      "title": "Output"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "output"
+    ],
+    "title": "ZipEntry"
+   },
+   "ZipIn": {
+    "properties": {
+     "files": {
+      "items": {
+       "$ref": "#/components/schemas/ZipEntry"
+      },
+      "type": "array",
+      "maxItems": 400,
+      "minItems": 1,
+      "title": "Files"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name",
+      "default": "nano-sofa"
+     }
+    },
+    "type": "object",
+    "required": [
+     "files"
+    ],
+    "title": "ZipIn"
+   }
+  }
+ }
+}

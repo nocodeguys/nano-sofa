@@ -1,0 +1,111 @@
+/* What the new app adds to the old look (studio.css, editorial.css): login,
+   account menu, notes, windows, photo picker, full-size viewer. Colours and
+   sizes come from the variables in studio.css. */
+@import "./editorial.css";
+
+button:focus-visible, a:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+fieldset.seg { border: 0; margin: 0; padding: 0; min-width: 0; }
+.faint { color: var(--ink-4); }
+.inline-note, .center-note { color: var(--ink-3); font-size: 13px; }
+.center-note { flex: 1; min-height: 40vh; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; padding: 24px; }
+.spin {
+  display: inline-block; width: 14px; height: 14px; vertical-align: -2px; border-radius: 50%;
+  border: 2px solid var(--line-2); border-top-color: var(--ink); animation: ed-spin .9s linear infinite;
+}
+
+/* buttons */
+.primary-btn, .ghost-btn, .danger-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none;
+  border-radius: 999px; font-size: 13px; line-height: 1.2; cursor: pointer; border: 1px solid transparent;
+}
+.primary-btn { background: var(--ink); color: var(--paper); padding: 12px 20px; }
+.ghost-btn { background: var(--paper); color: var(--ink-2); border-color: var(--line-2); padding: 7px 13px; font-size: 12px; }
+.ghost-btn:hover { border-color: var(--ink-3); color: var(--ink); }
+.ghost-btn.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.danger-btn { background: #8c3f1d; color: #fff; padding: 9px 16px; }
+.primary-btn:disabled, .ghost-btn:disabled, .danger-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* top bar: account menu and server note */
+.topbar-key .keychip { cursor: default; }
+.user-menu { position: relative; }
+.user-menu summary { list-style: none; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-menu summary::-webkit-details-marker { display: none; }
+.user-menu-list {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 70; min-width: 190px; padding: 6px;
+  display: grid; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-pop);
+}
+.user-menu-list a, .user-menu-list button {
+  text-align: left; border: 0; background: none; padding: 9px 12px; border-radius: 8px; font-size: 13px;
+  color: var(--ink-2); text-decoration: none; cursor: pointer;
+}
+.user-menu-list a:hover, .user-menu-list button:hover { background: var(--bg-2); color: var(--ink); }
+
+/* login */
+.login { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.login form {
+  width: min(100%, 360px); display: grid; gap: 16px; padding: 32px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-2);
+}
+.login img { height: 20px; justify-self: start; margin-bottom: 8px; }
+.login label { display: grid; gap: 6px; font-size: 12.5px; color: var(--ink-3); }
+.login-error { margin: 0; color: #8c3f1d; font-size: 13px; }
+
+/* errors */
+.ed-err .ghost-btn { margin-top: 10px; display: flex; }
+.ed-err.compact { margin: 0; padding: 8px 10px; font-size: 11.5px; }
+.ed-err-detail { margin-top: 6px; font: 11px/1.5 "Geist Mono", monospace; opacity: .8; word-break: break-word; }
+
+/* one photo */
+.photo-picker { position: relative; }
+.photo-picker .drop {
+  width: 100%; display: flex; align-items: center; gap: 14px; text-align: left; cursor: pointer; color: var(--ink);
+  border: 1px dashed var(--line-2); border-radius: 12px; background: var(--paper); padding: 12px;
+}
+.photo-picker .drop:hover, .photo-picker .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.photo-picker .drop:disabled { opacity: .5; cursor: not-allowed; }
+.photo-picker .thumb {
+  width: 64px; height: 64px; flex: none; border-radius: 9px; overflow: hidden; display: grid; place-items: center;
+  background: var(--bg-2); color: var(--ink-4); border: 1px solid var(--line);
+}
+.photo-picker .thumb img { width: 100%; height: 100%; object-fit: cover; }
+.photo-picker .copy { min-width: 0; display: grid; gap: 3px; }
+.photo-picker .t { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.photo-picker .s { font-size: 11.5px; color: var(--ink-3); }
+.photo-picker-x {
+  position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: var(--bg-2); color: var(--ink-3); cursor: pointer;
+}
+.photo-picker-error { margin: 6px 0 0; font-size: 12px; color: #8c3f1d; }
+
+/* short notes in the corner */
+.toasts { position: fixed; right: 18px; bottom: 18px; z-index: 200; display: grid; gap: 8px; max-width: min(420px, calc(100vw - 36px)); }
+.toast-note {
+  text-align: left; border: 0; border-radius: 12px; padding: 12px 16px; font-size: 13px; line-height: 1.45; cursor: pointer;
+  background: var(--ink); color: var(--paper); box-shadow: var(--shadow-pop);
+}
+.toast-note.error { background: #7a3517; }
+
+/* windows */
+.dialog {
+  border: 0; padding: 0; width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 48px); color: var(--ink);
+  background: var(--paper); border-radius: var(--r-lg); box-shadow: var(--shadow-pop);
+}
+.dialog.wide { width: min(1040px, calc(100vw - 32px)); }
+.dialog::backdrop { background: rgba(20, 22, 18, .42); }
+.dialog-body { padding: 22px 24px 24px; font-size: 13.5px; line-height: 1.55; }
+.dialog header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.dialog h2 { margin: 0; font-size: 19px; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+
+/* full-size pictures */
+.lightbox { position: fixed; inset: 0; z-index: 150; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: rgba(18, 19, 17, .96); color: #ece8de; }
+.lightbox header, .lightbox footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 18px; font-size: 13px; }
+.lightbox footer { justify-content: center; }
+.lightbox-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.lightbox-stage { display: grid; place-items: center; min-height: 0; padding: 0 18px; }
+.lightbox-frame { position: relative; display: grid; max-height: 100%; min-height: 0; }
+.lightbox-frame img { max-width: 100%; max-height: calc(100vh - 130px); object-fit: contain; display: block; }
+.lightbox-frame .before { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; }
+.lightbox-frame input[type="range"] { position: absolute; left: 0; right: 0; bottom: 14px; width: 100%; accent-color: #ece8de; }

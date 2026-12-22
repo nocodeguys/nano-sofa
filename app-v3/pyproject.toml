@@ -1,0 +1,40 @@
+# Settings of the Python checks; `./check` runs them all.
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["backend", "tests"]
+extend-exclude = ["data", "frontend"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "C90", "PLR0912", "PLR0915"]
+ignore = [
+  "B008",    # FastAPI's Query(...) defaults
+  "RUF001", "RUF002", "RUF003",  # Polish texts use dashes and quotes ruff calls ambiguous
+  "RUF012",
+  "E501",    # the formatter handles what can be wrapped
+]
+mccabe.max-complexity = 14
+
+[tool.ruff.lint.isort]
+known-first-party = ["nano"]
+known-third-party = ["studio", "app"]  # the old engine
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "backend"
+packages = ["nano"]
+exclude = ["migrations/"]
+plugins = ["pydantic.mypy"]
+strict = true
+warn_return_any = false
+disallow_any_generics = false
+
+[[tool.mypy.overrides]]
+module = ["studio.*", "app.*", "boto3.*", "botocore.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider"
+filterwarnings = ["ignore::DeprecationWarning", "ignore:Using .httpx. with"]
