@@ -2575,11 +2575,6 @@
       "title": "Disk Free",
       "description": "bytes"
      },
-     "disk_total": {
-      "type": "number",
-      "title": "Disk Total",
-      "description": "bytes"
-     },
      "disk_warning": {
       "type": "boolean",
       "title": "Disk Warning"
@@ -2617,7 +2612,6 @@
      "jobs_running",
      "disk_percent",
      "disk_free",
-     "disk_total",
      "disk_warning",
      "disk_warn_percent",
      "keys",

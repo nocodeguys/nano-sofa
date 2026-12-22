@@ -1,0 +1,150 @@
+/* Konto i zespół. The cards, fields and pills come from styles/admin.css. */
+.account {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.account .account-hero {
+  margin-bottom: 28px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line-2);
+}
+.account .account-hero p {
+  margin-top: 10px;
+  color: var(--ink-2);
+}
+.account .account-part {
+  margin-bottom: 40px;
+}
+.account .account-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.account form.collection-card,
+.account .account-form {
+  display: grid;
+  gap: 14px;
+}
+.account form.collection-card .admin-button {
+  justify-self: start;
+}
+.account .account-warning {
+  margin: 0;
+  font-size: 12px;
+  color: #8c3f1d;
+}
+.account .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.account .people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.account .person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px 210px;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 16px;
+}
+.account .person.off .person-name {
+  opacity: 0.55;
+}
+.account .person > .repo-pill {
+  justify-self: start;
+}
+.account .person-name {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.account .person-name strong {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.account .person-name small {
+  font-size: 11.5px;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+.account .account-secret {
+  display: block;
+  margin: 14px 0;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--bg-2);
+  text-align: center;
+  font:
+    500 19px / 1.3 "Geist Mono",
+    monospace;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+.account .server-lines {
+  margin: 0;
+  padding: 4px 18px;
+}
+.account .server-lines > div {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 16px;
+  padding: 12px 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.account .server-lines > div + div {
+  border-top: 1px solid var(--line);
+}
+.account .server-lines dt {
+  font-weight: 600;
+}
+.account .server-lines dd {
+  margin: 0;
+  color: var(--ink-2);
+}
+.account .server-lines .repo-pill {
+  margin-right: 6px;
+}
+.account .server-lines code {
+  display: block;
+  margin-top: 6px;
+  font:
+    11px / 1.5 "Geist Mono",
+    monospace;
+  color: #8c3a2c;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .account .account-cards {
+    grid-template-columns: 1fr;
+  }
+  .account .person {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .account .person .repo-actions {
+    justify-content: flex-start;
+  }
+  .account .server-lines > div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .account .section-intro {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

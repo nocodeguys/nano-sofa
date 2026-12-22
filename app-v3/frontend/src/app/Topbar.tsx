@@ -63,6 +63,7 @@ function ServerChip({ status }: { status: SystemStatus | undefined }) {
   let text = "";
   let problem = true;
   if (!status.worker_alive) text = "serwer zdjęć nie działa";
+  else if (!status.folder_shared) text = "serwer zdjęć ma inny folder";
   else if (status.disk_warning) text = `dysk zajęty w ${Math.round(status.disk_percent)}%`;
   else if (!status.keys.gemini && !status.fake_ai) text = "brak klucza Google na serwerze";
   else {

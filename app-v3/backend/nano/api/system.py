@@ -56,7 +56,6 @@ class SystemStatus(BaseModel):
     jobs_running: int
     disk_percent: float
     disk_free: float = Field(description="bytes")
-    disk_total: float = Field(description="bytes")
     disk_warning: bool
     disk_warn_percent: int
     keys: dict[str, bool]
@@ -89,7 +88,6 @@ def system_status(db: Db) -> SystemStatus:
         jobs_running=counts.get(RUNNING, 0),
         disk_percent=disk["percent"],
         disk_free=disk["free"],
-        disk_total=disk["total"],
         disk_warning=disk["percent"] >= settings.disk_warn_percent,
         disk_warn_percent=settings.disk_warn_percent,
         keys={

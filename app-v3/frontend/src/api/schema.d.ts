@@ -1026,11 +1026,6 @@ export interface components {
              * @description bytes
              */
             disk_free: number;
-            /**
-             * Disk Total
-             * @description bytes
-             */
-            disk_total: number;
             /** Disk Warning */
             disk_warning: boolean;
             /** Disk Warn Percent */
