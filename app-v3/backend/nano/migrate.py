@@ -7,6 +7,7 @@ second one wait for the first.
 from __future__ import annotations
 
 import logging
+import time
 from pathlib import Path
 
 import sqlalchemy as sa
@@ -32,7 +33,11 @@ def migrate() -> None:
     make_folders()
     with get_engine().connect() as connection:
         connection.execution_options(isolation_level="AUTOCOMMIT")
-        connection.execute(sa.text("select pg_advisory_lock(727001)"))
+        # Ask again and again; do not wait inside one statement (pg_advisory_lock): the
+        # queue library builds indexes "concurrently", which waits for every statement
+        # that is running, also for that one. Both processes would wait for ever.
+        while not connection.scalar(sa.text("select pg_try_advisory_lock(727001)")):
+            time.sleep(0.5)
         try:
             command.upgrade(alembic_config(), "head")
             queue.migrate()

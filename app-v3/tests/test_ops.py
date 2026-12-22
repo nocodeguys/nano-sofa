@@ -320,6 +320,28 @@ def test_wrong_settings_stop_the_start_with_a_clear_message(environment):
     assert answer.returncode == 1 and "Directory Mount" in answer.stderr
 
 
+def test_web_and_worker_prepare_an_empty_database_at_the_same_time(environment, tmp_path):
+    """The first start in Coolify. Both used to wait for each other for ever."""
+    import psycopg
+
+    base, _, name = environment["DATABASE_URL"].rpartition("/")
+    fresh = f"{name}_two"
+    env = {**os.environ, "PYTHONPATH": str(ROOT / "backend"), "DATA_DIR": str(tmp_path)}
+    env["DATABASE_URL"] = f"{base}/{fresh}"
+    with psycopg.connect(environment["DATABASE_URL"], autocommit=True) as connection:
+        connection.execute(f'create database "{fresh}"')  # type: ignore[arg-type]
+        try:
+            command = [sys.executable, "-m", "nano.migrate"]
+            both = [subprocess.Popen(command, env=env, stderr=subprocess.PIPE, text=True) for _ in range(2)]
+            texts = [process.communicate(timeout=60)[1] for process in both]
+            assert [process.returncode for process in both] == [0, 0], texts
+            assert sum("first administrator created" in text for text in texts) == 1
+        finally:
+            for process in both:
+                process.kill()
+            connection.execute(f'drop database "{fresh}" with (force)')  # type: ignore[arg-type]
+
+
 def test_health_of_the_worker_follows_its_heartbeat(client):
     from nano import health, storage, worker
     from nano.db import session_scope
