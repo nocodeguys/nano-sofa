@@ -2,7 +2,7 @@
 .help {
   line-height: 1.5;
 
-  > main {
+  &.wide-page > main {
     max-width: 980px;
   }
   main a {

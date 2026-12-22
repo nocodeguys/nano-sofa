@@ -23,7 +23,7 @@ export function PromptDiff({ a, b }: { a: string; b: string }) {
         </ul>
       )}
       {same > 0 && changed.length > 0 && (
-        <p className="faint">
+        <p className="note">
           {plural(same, "linijka jest wspólna", "linijki są wspólne", "linijek jest wspólnych")}.
         </p>
       )}

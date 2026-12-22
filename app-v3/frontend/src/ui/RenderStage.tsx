@@ -21,6 +21,8 @@ export function RenderStage(props: {
   picture: (result: StepResult, step: Step) => ReactNode;
   /** the line under a finished render */
   meta: (result: StepResult, step: Step) => ReactNode;
+  /** puts the settings of the shown render back into the form; left out when they are there already */
+  onReuse?: () => void;
 }) {
   const { page } = props;
   const { batch, step } = page;
@@ -48,7 +50,17 @@ export function RenderStage(props: {
         <div className="ed-frame" style={props.frame}>
           {content}
         </div>
-        {step && result && !page.sending && <div className="ed-meta">{props.meta(result, step)}</div>}
+        {step && result && !page.sending && (
+          <div className="ed-meta">
+            {props.meta(result, step)}
+            <Link to={`/history?render=${step.id}`}>szczegóły</Link>
+          </div>
+        )}
+        {props.onReuse && !page.sending && (
+          <button type="button" className="ghost-btn reuse" onClick={props.onReuse}>
+            Użyj tych ustawień w formularzu
+          </button>
+        )}
         <RecentRenders page={page} />
       </div>
     </div>

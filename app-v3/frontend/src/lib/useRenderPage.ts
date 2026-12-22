@@ -48,7 +48,8 @@ export function useRenderPage(kind: string, path: string) {
     error: batch.error,
     item,
     step,
-    recent: recent.data ?? [],
+    // the open batch is asked for more often than the list
+    recent: (recent.data ?? []).map((b) => (b.id === batch.data?.id ? batch.data : b)),
     send,
     sending: order.isPending,
     sendError: order.error,
@@ -58,4 +59,13 @@ export function useRenderPage(kind: string, path: string) {
 
 export function isBusy(batch: BatchSummary): boolean {
   return (batch.step_counts.queued ?? 0) + (batch.step_counts.running ?? 0) > 0;
+}
+
+/** The same settings? The database does not keep the order of the fields, so text cannot be compared. */
+export function sameSettings(a: unknown, b: unknown): boolean {
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return a === b;
+  const left = a as Record<string, unknown>;
+  const right = b as Record<string, unknown>;
+  const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+  return [...keys].every((key) => sameSettings(left[key], right[key]));
 }

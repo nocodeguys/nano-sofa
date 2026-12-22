@@ -1,5 +1,8 @@
 /* Porównywarka. Everything stays inside .experiments-app. */
 .experiments-app {
+  .note {
+    color: var(--ab-muted);
+  }
   --ab-ink: #25231f;
   --ab-muted: #77736b;
   --ab-line: #dedbd4;

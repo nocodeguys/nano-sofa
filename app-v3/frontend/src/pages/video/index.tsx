@@ -4,7 +4,7 @@ import { useEngine, useSystem } from "@/api/hooks";
 import { downloadUrl } from "@/lib/batch";
 import { fileSlug, money } from "@/lib/format";
 import { engineProblem } from "@/lib/models";
-import { shortTitle, useRenderPage } from "@/lib/useRenderPage";
+import { sameSettings, shortTitle, useRenderPage } from "@/lib/useRenderPage";
 import { useStored } from "@/lib/useStored";
 import { ErrorBox, PageIntro, Spinner } from "@/ui/bits";
 import { Film } from "@/ui/OutputImage";
@@ -43,6 +43,7 @@ export default function VideoPage() {
   const stage = (
     <RenderStage
       page={page}
+      onReuse={shown && !sameSettings(shown, form) ? () => setSaved({ ...EMPTY, ...shown }) : undefined}
       frame={
         tall
           ? { aspectRatio: "9 / 16", width: "min(72%, 360px)" }
@@ -87,7 +88,6 @@ export default function VideoPage() {
               .filter(Boolean)
               .join(" · ")}
           </span>
-          <Link to={`/history?render=${step.id}`}>szczegóły</Link>
         </>
       )}
     />
@@ -130,13 +130,7 @@ export default function VideoPage() {
               disabled: busy || empty || !!problem || !model,
               onClick: () => page.send(shortTitle(form.prompt), toJob(form), { form }),
             }}
-          >
-            {shown && !busy && (
-              <button type="button" className="copy" onClick={() => setSaved({ ...EMPTY, ...shown })}>
-                Użyj ustawień tego filmu
-              </button>
-            )}
-          </FormFoot>
+          />
         </div>
       )}
     </Workspace>

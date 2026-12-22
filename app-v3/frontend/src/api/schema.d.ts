@@ -1045,12 +1045,11 @@ export interface components {
             error: string;
             /** Error Code */
             error_code: string;
-            /** Fields */
+            /**
+             * Fields
+             * @description what was sent to the engine
+             */
             fields: {
-                [key: string]: unknown;
-            };
-            /** Settings */
-            settings: {
                 [key: string]: unknown;
             };
             /**

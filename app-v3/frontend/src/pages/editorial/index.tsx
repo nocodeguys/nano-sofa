@@ -6,7 +6,7 @@ import { downloadUrl } from "@/lib/batch";
 import { fileSlug, money } from "@/lib/format";
 import { engineProblem } from "@/lib/models";
 import { EDITORIAL_STYLES } from "@/lib/options";
-import { shortTitle, useRenderPage } from "@/lib/useRenderPage";
+import { sameSettings, shortTitle, useRenderPage } from "@/lib/useRenderPage";
 import { useStored } from "@/lib/useStored";
 import { ErrorBox, PageIntro, Section, Spinner } from "@/ui/bits";
 import { OutputImage } from "@/ui/OutputImage";
@@ -41,6 +41,7 @@ export default function EditorialPage() {
   const stage = (
     <RenderStage
       page={page}
+      onReuse={shown && !sameSettings(shown, form) ? () => setSaved({ ...EMPTY, ...shown }) : undefined}
       frame={frameStyle((page.id && shown?.aspect) || form.aspect)}
       empty={
         <>
@@ -75,7 +76,6 @@ export default function EditorialPage() {
               .join(" · ")}
           </span>
           {result.warning && <span role="note">{result.warning}</span>}
-          <Link to={`/history?render=${step.id}`}>szczegóły</Link>
         </>
       )}
     />
@@ -162,13 +162,7 @@ export default function EditorialPage() {
               disabled: busy || tooShort || !!problem || !model,
               onClick: () => page.send(shortTitle(form.prompt), toJob(form), { form }),
             }}
-          >
-            {shown && !busy && (
-              <button type="button" className="copy" onClick={() => setSaved({ ...EMPTY, ...shown })}>
-                Użyj ustawień tego kadru
-              </button>
-            )}
-          </FormFoot>
+          />
         </div>
       )}
     </Workspace>

@@ -2816,12 +2816,8 @@
      "fields": {
       "additionalProperties": true,
       "type": "object",
-      "title": "Fields"
-     },
-     "settings": {
-      "additionalProperties": true,
-      "type": "object",
-      "title": "Settings"
+      "title": "Fields",
+      "description": "what was sent to the engine"
      },
      "result": {
       "additionalProperties": true,
@@ -2906,7 +2902,6 @@
      "error",
      "error_code",
      "fields",
-     "settings",
      "result",
      "files",
      "source",

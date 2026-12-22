@@ -251,7 +251,7 @@ function SettingsTable({ a, b }: { a: RenderDetails; b: RenderDetails }) {
         </table>
       )}
       {same > 0 && different.length > 0 && (
-        <p className="faint">
+        <p className="note">
           Poza tym{" "}
           {plural(
             same,

@@ -16,8 +16,17 @@
   max-width: 460px;
   background: #f6e7dc;
 }
+.one-render .ed-placeholder {
+  color: rgba(226, 221, 208, 0.8);
+}
 .ed-placeholder .frame-note {
-  opacity: 0.75;
+  opacity: 0.85;
+}
+.ed-meta a:not(.ed-dl) {
+  color: inherit;
+}
+.reuse {
+  margin-top: 12px;
 }
 .frame-actions {
   display: flex;

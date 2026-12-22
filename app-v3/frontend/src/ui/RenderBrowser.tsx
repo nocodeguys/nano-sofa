@@ -59,7 +59,7 @@ export function RenderBrowser(props: {
     <>
       <Filters params={params} change={change} filtered={filtered} />
       <div className="render-count">
-        <span aria-live="polite">{history.data && plural(total, "zdjęcie", "zdjęcia", "zdjęć")}</span>
+        <span aria-live="polite">{history.data && plural(total, "wynik", "wyniki", "wyników")}</span>
         {props.aside}
       </div>
       <ErrorBox error={history.error} onRetry={() => history.refetch()} />
@@ -218,6 +218,7 @@ function Tile(props: { render: Render; selected?: boolean; onPick: () => void })
             {Ic.check}
           </span>
         )}
+        {render.pictures[0]?.type === "video" && <span className="render-badge">▶ film</span>}
         {render.pictures.length > 1 && <span className="render-badge">{render.pictures.length} zdj.</span>}
       </span>
       <span className="render-copy">
@@ -227,7 +228,7 @@ function Tile(props: { render: Render; selected?: boolean; onPick: () => void })
           {render.superseded && " · zastąpione"}
         </span>
         <small>
-          {[dateTime(render.finished_at), render.user_name, render.cost > 0 && money(render.cost)]
+          {[dateTime(render.finished_at), render.cost > 0 && money(render.cost), render.user_name]
             .filter(Boolean)
             .join(" · ")}
         </small>

@@ -1,0 +1,22 @@
+/* Pages without the two panes: one column that scrolls as a whole. */
+.wide-page {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.wide-page > main {
+  width: min(1440px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 34px 0 90px;
+}
+@media (max-width: 1100px) {
+  .wide-page {
+    overflow: visible;
+  }
+}
+@media (max-width: 760px) {
+  .wide-page > main {
+    width: calc(100% - 28px);
+    padding-top: 20px;
+  }
+}

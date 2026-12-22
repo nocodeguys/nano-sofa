@@ -101,7 +101,7 @@ export default function Costs() {
               <PeriodTable lines={report.periods} />
             </>
           )}
-          <p className="faint cost-note">
+          <p className="cost-note">
             Kwoty to szacunek według cenników modeli (USD, bez podatku); rachunek wystawia dostawca. Usunięcie
             partii usuwa też jej koszt z tego zestawienia.
           </p>

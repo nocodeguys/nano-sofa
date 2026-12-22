@@ -126,7 +126,7 @@ function Facts({ render, index }: { render: RenderDetails; index: number }) {
       </dl>
       <h3>Ustawienia</h3>
       <dl className="facts">
-        {describeFields(render.fields, catalog, ["model"]).map((s) => (
+        {describeFields(render.fields, catalog, ["model", "res", "resolution"]).map((s) => (
           <Row key={s.key} label={s.label} value={s.value} />
         ))}
       </dl>

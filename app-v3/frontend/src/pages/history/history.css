@@ -302,6 +302,7 @@
 }
 .cost-note {
   margin: 0;
+  color: var(--ink-3);
   font-size: 12px;
   max-width: 80ch;
 }
