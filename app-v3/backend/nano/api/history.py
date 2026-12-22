@@ -90,8 +90,7 @@ class CatalogueUsed(BaseModel):
 
 
 class RenderDetails(RenderOut):
-    fields: dict[str, Any]
-    settings: dict[str, Any]
+    fields: dict[str, Any] = Field(description="what was sent to the engine")
     result: dict[str, Any] = Field(description="plain facts of the engine's answer: resolution, format, quality …")
     files: list[UsedFile]
     source: UploadOut | None
@@ -343,7 +342,6 @@ def get_render(step_id: str, db: Db) -> RenderDetails:
     return RenderDetails(
         **_summary(step, _names(db, [step])),
         fields=step.fields,
-        settings=step.batch.settings,
         result=facts,
         files=_used_files(db, step),
         source=UploadOut.of(step.item.upload) if step.item.upload else None,

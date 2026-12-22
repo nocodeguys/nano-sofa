@@ -58,7 +58,8 @@ export function Section(props: {
 export function Choice<T extends string | number>(props: {
   label?: string;
   value: T;
-  options: { value: T; label: ReactNode; title?: string }[];
+  /** `unavailable`: the reason this one cannot be chosen now */
+  options: { value: T; label: ReactNode; title?: string; unavailable?: string }[];
   onChange: (value: T) => void;
   disabled?: boolean;
 }) {
@@ -70,7 +71,8 @@ export function Choice<T extends string | number>(props: {
           <button
             key={String(o.value)}
             type="button"
-            title={o.title}
+            title={o.unavailable || o.title}
+            disabled={!!o.unavailable}
             aria-pressed={o.value === props.value}
             className={o.value === props.value ? "on" : ""}
             onClick={() => props.onChange(o.value)}

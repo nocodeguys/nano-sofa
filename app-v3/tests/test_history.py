@@ -14,7 +14,6 @@ def editorial(client, name, *, kind="editorial", **fields):
     body = {
         "kind": kind,
         "title": name,
-        "settings": {"style": "campaign"},
         "items": [{"action": "free.generate", "name": name, "fields": {"prompt": name, "aspect": "4:3", **fields}}],
     }
     answer = client.post("/api/jobs", json=body)
@@ -63,7 +62,7 @@ def test_a_render_appears_with_everything_a_person_wants_to_know(client, run_job
     assert client.get(render["pictures"][0]["url"]).status_code == 200 and not render["pictures"][0]["missing"]
 
     details = client.get(f"/api/history/{render['id']}").json()
-    assert details["fields"]["tod"] == "golden_hour" and details["settings"] == {"style": "campaign"}
+    assert details["fields"]["tod"] == "golden_hour"
     assert details["result"]["resolution"] == "1K" and details["catalogue"]["status"] == "published"
     assert client.get("/api/history/nie-ma").status_code == 404
 
