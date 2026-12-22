@@ -1,0 +1,166 @@
+# Checks of the new app (app-v3). It builds the image to prove that it works, but
+# never pushes it: Coolify builds its own. The old app has its own file, docker.yml.
+name: New app (app-v3)
+
+on:
+  push:
+    branches: ["**"] # branches only: a tag never starts this
+    paths:
+      - "app-v3/**"
+      - "app/**"
+      - "app-v2/**"
+      - "prompts/**"
+      - ".github/workflows/app-v3.yml"
+  pull_request:
+    paths:
+      - "app-v3/**"
+      - "app/**"
+      - "app-v2/**"
+      - "prompts/**"
+      - ".github/workflows/app-v3.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-v3-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: app-v3
+
+jobs:
+  backend:
+    name: Python - style, types, tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:test@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            app-v2/requirements.txt
+            app-v3/backend/requirements*.txt
+      - run: pip install -r backend/requirements-dev.txt
+      - run: ./check backend
+
+  pages:
+    name: Pages - style, types, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app-v3/frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: app-v3/frontend
+      - run: ./check frontend
+
+  browser:
+    name: The whole app in a browser, with fake AI
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:test@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            app-v2/requirements.txt
+            app-v3/backend/requirements*.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app-v3/frontend/package-lock.json
+      - run: pip install -r backend/requirements.txt
+      - run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+        working-directory: app-v3/frontend
+      - run: ./check browser
+      - name: Pictures of the failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-results
+          path: app-v3/frontend/test-results
+          retention-days: 7
+
+  image:
+    name: Docker image - build, start, one fake photo
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: only-for-this-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build (not pushed anywhere)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: app-v3/Dockerfile
+          push: false
+          load: true
+          tags: nano-sofa-v3:test
+          build-args: BUILD_SHA=${{ github.sha }}
+          cache-from: type=gha,scope=app-v3
+          cache-to: type=gha,scope=app-v3,mode=max
+      - name: Start it like Coolify does (a folder made by root, web and worker at the same time)
+        run: |
+          docker network create nano
+          docker run -d --name db --network nano -e POSTGRES_PASSWORD=test postgres:16-alpine
+          start() {
+            docker run -d --name "$1" --network nano -v /tmp/nano-data:/data -e APP_ROLE="$1" -e FAKE_AI=1 \
+              -e DATABASE_URL=postgres://postgres:test@db:5432/postgres -e ADMIN_EMAIL -e ADMIN_PASSWORD \
+              "${@:2}" nano-sofa-v3:test
+          }
+          start web -p 8000:8000
+          start worker
+          for name in web worker; do
+            for _ in $(seq 60); do
+              state=$(docker inspect --format '{{.State.Health.Status}}' "$name")
+              [ "$state" = healthy ] && break
+              sleep 3
+            done
+            echo "$name: $state"; [ "$state" = healthy ]
+          done
+      - name: One fake photo
+        run: python3 scripts/smoke.py http://127.0.0.1:8000
+      - name: The app does not run as root, the worker stops cleanly
+        run: |
+          docker exec web sh -c 'grep "^Uid:" /proc/1/status' | grep -w 1001
+          docker exec web python -m nano.cleanup --dry-run
+          [ -z "$(sudo find /tmp/nano-data -user root)" ]
+          docker stop -t 330 worker
+          [ "$(docker inspect --format '{{.State.ExitCode}}' worker)" = 0 ]
+      - name: Logs
+        if: always()
+        run: for name in web worker db; do echo "== $name"; docker logs --tail 80 "$name" || true; done
