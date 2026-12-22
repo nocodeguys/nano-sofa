@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-import sqlalchemy as sa
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -95,7 +94,7 @@ def _upload(db: Db, upload_id: str) -> Upload:
 @router.post("", status_code=201)
 def create_scene(body: SceneIn, user: CurrentUser, db: Db) -> BatchOut:
     upload = _upload(db, body.photo.upload_id)
-    known = db.scalar(sa.select(Batch.id).where(Batch.client_token == body.client_token))
+    known = batches.already_ordered(db, body.client_token)
     if known:
         batch = _open(db, known)
     else:

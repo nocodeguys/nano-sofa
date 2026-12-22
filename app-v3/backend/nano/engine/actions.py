@@ -62,6 +62,7 @@ FATAL_CODES = frozenset(
         "OPENAI_NO_CREDITS",
         "UNKNOWN_MODEL",
         "SERVER_MISCONFIG",
+        "DISK_FULL",
         "MISSING_BACKGROUND",
         "BAD_BACKGROUND",
         "BAD_PLACE",

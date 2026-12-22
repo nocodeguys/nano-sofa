@@ -42,7 +42,9 @@ def imported(client) -> dict[str, dict]:
         if row["imported"]:
             batch = client.get(f"/api/batches/{row['batch_id']}").json()
             result = batch["items"][0]["steps"][0]["result"]
-            found[Path(result.get("image_url") or result["video_url"]).stem] = batch
+            url = result.get("image_url") or result.get("video_url")
+            if url:  # other tests make an "imported" photo without a file
+                found[Path(url).stem] = batch
     return found
 
 

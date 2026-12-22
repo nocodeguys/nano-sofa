@@ -4,8 +4,8 @@ import { useEngine, useSystem } from "@/api/hooks";
 import { downloadUrl } from "@/lib/batch";
 import { fileSlug, money } from "@/lib/format";
 import { engineProblem } from "@/lib/models";
+import { useKept } from "@/lib/useKept";
 import { sameSettings, shortTitle, useRenderPage } from "@/lib/useRenderPage";
-import { useStored } from "@/lib/useStored";
 import { ErrorBox, PageIntro, Spinner } from "@/ui/bits";
 import { Film } from "@/ui/OutputImage";
 import { RenderStage } from "@/ui/RenderStage";
@@ -26,14 +26,16 @@ export default function VideoPage() {
   const system = useSystem().data;
   const catalogue = useEngine<VideoModels>("video-models");
   const page = useRenderPage("video", "/video");
-  const [saved, setSaved] = useStored<VideoForm>("nano-sofa-v3-video", EMPTY);
+  const shown = page.batch?.settings.form as VideoForm | undefined;
+  // an open picture shows what it was made with, until the person changes something
+  const [touched, setTouched] = useKept<VideoForm | null>("video", null);
+  const saved = { ...EMPTY, ...(touched ?? shown) };
 
   const models = catalogue.data?.models ?? [];
   const wanted = saved.model || catalogue.data?.default_model;
   const model = models.find((m) => m.id === wanted) ?? models[0];
-  const form = fitToModel({ ...EMPTY, ...saved }, model);
+  const form = fitToModel(saved, model);
 
-  const shown = page.batch?.settings.form as VideoForm | undefined;
   const shownModel = models.find((m) => m.id === shown?.model);
   const problem = engineProblem("gemini", system);
   const busy = page.sending || page.working;
@@ -43,7 +45,7 @@ export default function VideoPage() {
   const stage = (
     <RenderStage
       page={page}
-      onReuse={shown && !sameSettings(shown, form) ? () => setSaved({ ...EMPTY, ...shown }) : undefined}
+      onReuse={shown && !sameSettings(shown, form) ? () => setTouched({ ...EMPTY, ...shown }) : undefined}
       frame={
         tall
           ? { aspectRatio: "9 / 16", width: "min(72%, 360px)" }
@@ -116,8 +118,12 @@ export default function VideoPage() {
             model={model}
             hd={catalogue.data.hd}
             onChange={(part) =>
-              setSaved((old) =>
-                choose(fitToModel({ ...EMPTY, ...old }, model), part, (catalogue.data as VideoModels).hd),
+              setTouched((old) =>
+                choose(
+                  fitToModel({ ...EMPTY, ...(old ?? shown) }, model),
+                  part,
+                  (catalogue.data as VideoModels).hd,
+                ),
               )
             }
           />

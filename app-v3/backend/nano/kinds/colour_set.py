@@ -13,7 +13,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from nano import batches, storage
-from nano.models import CANCELLED, Batch, Step, User
+from nano.models import CANCELLED, Batch, Item, Step, User
 
 KINDS = frozenset({"studio-colours", "lab-colours"})
 
@@ -41,3 +41,9 @@ def after_step(session: Session, batch: Batch, step: Step) -> None:
             files = [*order["files"], {"field": order["from_first"], "output": picture}]
             spec = batches.StepSpec(action=order["action"], fields=dict(order["fields"]), files=files)
             batches.add_step(session, batch, item, spec, user=user)
+
+
+def before_delete(_session: Session, batch: Batch, item: Item) -> None:
+    waiting = any(i.params.get("order") and not i.steps for i in batch.items[1:])
+    if item.id == batch.items[0].id and waiting and batch.status != CANCELLED:
+        raise batches.BatchError("Pozostałe kolory czekają na to zdjęcie. Najpierw zatrzymaj zestaw.")

@@ -14,7 +14,10 @@ from nano.settings import get_settings
 
 @lru_cache
 def get_engine() -> sa.Engine:
-    return sa.create_engine(get_settings().sqlalchemy_url, pool_size=10, max_overflow=10, pool_pre_ping=True)
+    settings = get_settings()
+    # Every running step holds one connection for its lock and needs a second one now and then.
+    steps = settings.batch_concurrency + settings.single_concurrency + settings.video_concurrency
+    return sa.create_engine(settings.sqlalchemy_url, pool_size=10, max_overflow=10 + steps, pool_pre_ping=True)
 
 
 @lru_cache
@@ -26,10 +29,4 @@ def _factory() -> sessionmaker[Session]:
 def session_scope() -> Iterator[Session]:
     """One transaction: commits at the end, rolls back on an error."""
     with _factory()() as session, session.begin():
-        yield session
-
-
-def get_session() -> Iterator[Session]:
-    """FastAPI dependency: one transaction per request, committed before the answer leaves."""
-    with session_scope() as session:
         yield session

@@ -221,6 +221,7 @@ label.field-lbl { display: block; }
   .sf-zip { display: none; }
   .sf-actions .kbd, .form-foot .kbd { display: none; }
   .sf-pill, .sf-actions .gen-fab { padding: 10px 13px; font-size: 12.5px; }
+  .fabric-caption:has(~ .sf-rail) { display: none; }
   .fabric-caption { bottom: 78px; max-width: calc(100% - 24px); overflow: hidden; }
   .form-foot .foot-actions { justify-content: stretch; }
   .form-foot .foot-gen { flex: 1 0 100%; justify-content: center; order: -1; }

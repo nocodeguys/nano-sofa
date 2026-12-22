@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { api, call } from "@/api/client";
 import { useSystem } from "@/api/hooks";
@@ -12,6 +13,11 @@ const LAB = PAGES.filter((p) => p.menu === "lab");
 export function Topbar({ active, user }: { active?: PageInfo; user: User }) {
   const system = useSystem();
   const inLab = active?.menu === "lab";
+  const sub = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // a phone shows only a part of the row
+    if (active) sub.current?.querySelector(".on")?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [active]);
   const main = PAGES.filter((p) => p.menu === "main" && (!p.adminOnly || user.role === "admin"));
   const tab = (page: PageInfo) => (
     <Link key={page.id} to={page.path} className={active?.id === page.id ? "on" : ""}>
@@ -38,7 +44,7 @@ export function Topbar({ active, user }: { active?: PageInfo; user: User }) {
         </div>
       </header>
       {inLab && (
-        <nav className="topbar-sub" aria-label="Lab">
+        <nav className="topbar-sub" aria-label="Lab" ref={sub}>
           <span className="topbar-sub-lbl">Lab</span>
           {LAB.map((page) => (
             <Link

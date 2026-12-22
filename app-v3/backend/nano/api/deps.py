@@ -2,14 +2,23 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
-from nano.db import get_session
+from nano.api.limits import Turn
+from nano.db import session_scope
 from nano.models import User
 from nano.security import COOKIE_NAME, user_for_token
+
+
+def get_session(_turn: Turn) -> Iterator[Session]:
+    """One transaction per request."""
+    with session_scope() as session:
+        yield session
+
 
 # scope="function": the transaction is committed before the answer is sent, so the
 # next request of the same page already sees the change.

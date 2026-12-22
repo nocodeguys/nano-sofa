@@ -30,7 +30,8 @@ Lane = Literal["batch", "single", "video"]
 _WORKFLOW = "run_step"
 # Fixed on purpose: a new release must pick up the jobs of the old one.
 _APP_VERSION = "1"
-_LIVE = ["ENQUEUED", "PENDING", "DELAYED"]
+_WAITING = ["ENQUEUED", "DELAYED"]
+_LIVE = [*_WAITING, "PENDING"]
 
 
 def _url() -> str:
@@ -65,14 +66,14 @@ def enqueue(session: Session, step: Step, *, lane: Lane, delay_s: float = 0) -> 
     _client().enqueue_in_transaction(session, options, step.id, step.run_no)
 
 
-def live_ids(session: Session, ids: list[str]) -> set[str]:
-    """Which of these queue entries are still waiting or running."""
+def waiting_ids(session: Session, ids: list[str]) -> set[str]:
+    """Which of these queue entries nobody has taken yet."""
     if not ids:
         return set()
     query = sa.text(
         "select workflow_uuid from dbos.workflow_status where workflow_uuid = any(:ids) and status = any(:s)"
     )
-    return set(session.scalars(query, {"ids": ids, "s": _LIVE}))
+    return set(session.scalars(query, {"ids": ids, "s": _WAITING}))
 
 
 def forget_finished(days: int) -> int:

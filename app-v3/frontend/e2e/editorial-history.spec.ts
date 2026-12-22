@@ -3,10 +3,19 @@ import { expect, photo, test } from "./helpers";
 /** Every test names its own renders, so the tests do not see each other's. */
 const unique = (name: string) => `${name} ${Math.random().toString(36).slice(2, 8)}`;
 
-async function makeEditorial(app: import("@playwright/test").Page, prompt: string, light = "brak") {
+async function makeEditorial(
+  app: import("@playwright/test").Page,
+  prompt: string,
+  light = "brak",
+  moodboard?: string,
+) {
   await app.goto("/editorial");
   const fresh = app.getByRole("navigation", { name: "Ostatnie" }).getByRole("link", { name: "Nowy" });
   if (app.url().includes("/editorial/")) await fresh.click();
+  if (moodboard) {
+    await app.getByLabel("Moodboard", { exact: true }).setInputFiles(await photo(app, moodboard, 40));
+    await expect(app.getByRole("img", { name: moodboard })).toBeVisible();
+  }
   await app.getByLabel("Opis zdjęcia").fill(prompt);
   await app.getByRole("group", { name: "światło" }).getByRole("button", { name: light }).click();
   await app.getByRole("button", { name: /Generuj kadr/ }).click();
@@ -16,10 +25,7 @@ async function makeEditorial(app: import("@playwright/test").Page, prompt: strin
 
 test("an editorial picture with a moodboard is still there after a reload", async ({ app }) => {
   const prompt = unique("Sypialnia w lesie");
-  await app.goto("/editorial");
-  await app.getByLabel("Moodboard", { exact: true }).setInputFiles(await photo(app, "nastroj.png", 40));
-  await expect(app.getByRole("img", { name: "nastroj.png" })).toBeVisible();
-  await makeEditorial(app, prompt);
+  await makeEditorial(app, prompt, "brak", "nastroj.png");
   await expect(app.getByRole("link", { name: /Pobierz JPG/ })).toBeVisible();
   await app.reload();
   await expect(app.getByRole("img", { name: "wygenerowany kadr" })).toBeVisible();
@@ -30,6 +36,11 @@ test("an editorial picture with a moodboard is still there after a reload", asyn
   await app.getByLabel("Opis zdjęcia").fill("coś innego");
   await app.getByRole("button", { name: /Użyj tych ustawień/ }).click();
   await expect(app.getByLabel("Opis zdjęcia")).toHaveValue(prompt);
+
+  // a new visit starts afresh: nothing of this order may go out with the next one
+  await app.goto("/editorial");
+  await expect(app.getByLabel("Opis zdjęcia")).toHaveValue("");
+  await expect(app.getByRole("img", { name: "nastroj.png" })).toBeHidden();
 });
 
 test("a failed picture says why and can be tried again", async ({ app }) => {
@@ -85,6 +96,10 @@ test("history finds a render, shows its settings and adds its cost", async ({ ap
   await expect(details.getByText("złota godzina — ciepłe")).toBeVisible();
   await details.getByText("Pokaż rzeczywisty prompt").click();
   await expect(details.locator("pre")).toContainText(prompt);
+  await app.goBack(); // closes the picture, not the page
+  await expect(details).toBeHidden();
+  await expect(app.getByLabel("Szukaj w nazwach")).toHaveValue(prompt);
+  await app.getByRole("button", { name: prompt }).click();
   await details.getByRole("link", { name: "Otwórz partię" }).click();
   await expect(app).toHaveURL(/\/editorial\/.+/);
 

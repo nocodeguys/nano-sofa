@@ -19,9 +19,10 @@ MIN_PASSWORD = 10
 _SCRYPT = {"n": 2**14, "r": 8, "p": 1}
 
 # Wrong passwords allowed in this window: from one address, and from everyone together.
+# Above the second one nobody can log in, so a few strangers must not reach it.
 _WINDOW = timedelta(minutes=10)
 _MAX_PER_ADDRESS = 10
-_MAX_TOTAL = 100
+_MAX_TOTAL = 1000
 
 
 def hash_password(password: str) -> str:

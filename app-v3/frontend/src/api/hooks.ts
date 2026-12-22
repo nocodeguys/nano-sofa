@@ -109,7 +109,7 @@ export function useBatches(
   });
 }
 
-/** Order renders. A new token per call: a double click still makes one batch. */
+/** Order renders. The token belongs to this call: sent again after a lost answer, it is still one batch. */
 export function useOrder() {
   const client = useQueryClient();
   return useMutation({

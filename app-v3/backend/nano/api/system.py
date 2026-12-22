@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from nano import storage
 from nano.api.deps import Db
+from nano.db import get_engine
 from nano.health import WORKER_SILENT_AFTER
 from nano.models import QUEUED, RUNNING, AppState, Step, now
 from nano.settings import get_settings
@@ -65,8 +66,9 @@ class SystemStatus(BaseModel):
 
 
 @public_router.get("/healthz")
-def healthz(db: Db) -> Health:
-    db.execute(sa.text("select 1"))
+def healthz() -> Health:
+    with get_engine().connect() as connection:  # never waits behind the pages (nano.api.limits)
+        connection.execute(sa.text("select 1"))
     return Health(ok=True, build=get_settings().build_sha[:12])
 
 

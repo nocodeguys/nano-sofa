@@ -12,16 +12,19 @@ import "./renders.css";
 
 const PAGE = 60;
 
-/** Several values of the address at once; an empty one disappears. */
-export function useParam(): [URLSearchParams, (part: Record<string, string>) => void] {
+type Change = (part: Record<string, string>, how?: { back: boolean }) => void;
+
+/** Several values of the address at once; an empty one disappears.
+    `back`: the Back button of the browser takes this change back. */
+export function useParam(): [URLSearchParams, Change] {
   const [params, setParams] = useSearchParams();
-  const change = (part: Record<string, string>) =>
+  const change: Change = (part, how) =>
     setParams(
       (old) => {
         for (const [key, value] of Object.entries(part)) value ? old.set(key, value) : old.delete(key);
         return old;
       },
-      { replace: true },
+      { replace: !how?.back },
     );
   return [params, change];
 }

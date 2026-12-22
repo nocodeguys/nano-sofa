@@ -46,7 +46,9 @@ export function Tile(props: { batch: Batch; item: Item; badge?: string; onOpen: 
           status !== "failed" && <span className="ico">{Ic.sparkle}</span>
         )}
         {props.badge && <span className="sf-badge">{props.badge}</span>}
-        {status === "failed" && <ErrorBox compact error={step} onRetry={retry} />}
+        {status === "failed" && (
+          <ErrorBox compact error={step} onRetry={batch.status === "cancelled" ? undefined : retry} />
+        )}
       </div>
       <figcaption>
         <span className="sf-dot" style={{ background: note.hex || "#888" }} />

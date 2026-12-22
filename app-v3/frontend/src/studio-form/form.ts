@@ -113,8 +113,6 @@ export interface Choices {
   size: SizeOption;
   sizes: SizeOption[];
   model: Model;
-  /** the model writes only the proportions it knows */
-  aspects: typeof ASPECTS;
 }
 
 const known = <T extends { id: string }>(list: T[], id: string): T | undefined =>
@@ -135,7 +133,6 @@ export function settle(
   const fabric = known(catalogue.fabrics, raw.mat);
   const colour = raw.color === "custom" ? undefined : known(catalogue.colours, raw.color);
   const model = models.find((m) => m.id === raw.model) ?? (known(models, defaultModel) as Model);
-  const aspects = ASPECTS.filter((a) => model.aspects.length === 0 || model.aspects.includes(a.id));
   const resolution = raw.res.split(" ")[0] ?? "";
   const form: Form = {
     ...raw,
@@ -146,13 +143,9 @@ export function settle(
     model: model.id,
     res: one(model.resolutions, resolution, model.resolutions[0] ?? "1K"),
     quality: one(model.qualities, raw.quality, model.default_quality),
-    aspect: one(
-      aspects.map((a) => a.id),
-      raw.aspect,
-      aspects[0]?.id ?? "4:3",
-    ),
+    aspect: known(ASPECTS, raw.aspect)?.id ?? "4:3",
   };
-  return { form, background, colour, fabric, size, sizes, model, aspects };
+  return { form, background, colour, fabric, size, sizes, model };
 }
 
 /** Beds go without legs unless asked; sofas always send their choice. */

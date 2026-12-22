@@ -214,7 +214,7 @@ export default function MeliBatchPage() {
           closed
             ? `Partia anulowana, gotowe: ${withPicture.length} z ${items.length}`
             : paused
-              ? "Partia wstrzymana"
+              ? ["Partia wstrzymana", batch?.pause_reason].filter(Boolean).join(": ")
               : inWork.length
                 ? `Zmieniam kolor… ${items.length - inWork.length - waiting.length}/${items.length - waiting.length}`
                 : withPicture.length

@@ -52,11 +52,15 @@ export function useOrders({ page, catalogue, choices, session, lastRender, pictu
   const [failed, setFailed] = useState<{ mode: Mode; error: Error } | null>(null);
   const { form } = choices;
 
+  const [resting, setResting] = useState(false);
   const { mutate, isPending } = useMutation({
     mutationFn: ({ send }: { mode: Mode; send: (client_token: string) => Promise<Batch> }) =>
       send(crypto.randomUUID()),
     onMutate: () => setFailed(null),
     onSuccess: (batch) => {
+      // the answer comes so fast that the second click of a double click would order again
+      setResting(true);
+      setTimeout(() => setResting(false), 1200);
       showBatch(client, batch);
       session.show(batch.id);
       // on a phone the pictures are above the form
@@ -68,6 +72,8 @@ export function useOrders({ page, catalogue, choices, session, lastRender, pictu
       toast(error.message, "error");
     },
   });
+
+  const sending = isPending || resting;
 
   const note = (tag: string, finish?: Finish, more: Partial<Note> = {}) => ({
     ...noteOf(choices, tag, catalogue, finish),
@@ -92,7 +98,7 @@ export function useOrders({ page, catalogue, choices, session, lastRender, pictu
   }
 
   function photo() {
-    if (isPending || !hasPhoto()) return;
+    if (sending || !hasPhoto()) return;
     const about = note(`v${pictures.length + 1}`);
     const items = [item(photoRender(choices, lastRender), about)];
     const order = { kind: page, title: title(about.colourName, about.materialName), items };
@@ -100,7 +106,7 @@ export function useOrders({ page, catalogue, choices, session, lastRender, pictu
   }
 
   function frames() {
-    if (isPending || !hasPhoto()) return;
+    if (sending || !hasPhoto()) return;
     const items = frameRenders(choices).map(({ name, render }) =>
       item(render, note(fileSlug(name), undefined, { frame: name })),
     );
@@ -109,7 +115,7 @@ export function useOrders({ page, catalogue, choices, session, lastRender, pictu
 
   function colours(finishes: Finish[]) {
     const [first, ...rest] = finishes;
-    if (isPending || !hasPhoto() || !first || !rest.length) return;
+    if (sending || !hasPhoto() || !first || !rest.length) return;
     const body = {
       kind: `${page}-colours`,
       title: title(plural(finishes.length, "kolor", "kolory", "kolorów")),
@@ -129,7 +135,7 @@ export function useOrders({ page, catalogue, choices, session, lastRender, pictu
   }
 
   function series(sources: Source[], pairs: Finish[]) {
-    if (isPending || !sources.length || !pairs.length || sources.length * pairs.length > MAX_SERIES) return;
+    if (sending || !sources.length || !pairs.length || sources.length * pairs.length > MAX_SERIES) return;
     const items = sources.flatMap((source, index) =>
       pairs.map(
         (pair): JobItem => ({
@@ -154,7 +160,7 @@ export function useOrders({ page, catalogue, choices, session, lastRender, pictu
     frames,
     colours,
     series,
-    sending: isPending,
+    sending,
     errorOn: (mode: Mode) => (failed?.mode === mode ? failed.error : null),
   };
 }

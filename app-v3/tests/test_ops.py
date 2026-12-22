@@ -265,19 +265,30 @@ def test_web_and_worker_prepare_an_empty_database_at_the_same_time(environment, 
             connection.execute(f'drop database "{fresh}" with (force)')  # type: ignore[arg-type]
 
 
-def test_health_of_the_worker_follows_its_heartbeat(client):
-    from nano import health, storage, worker
+def test_docker_asks_the_worker_of_its_own_container(tmp_path, monkeypatch):
+    """Not the database: there a healthy old worker would speak for a new one that does not start."""
+    from nano import health
+
+    note = tmp_path / "alive"
+    monkeypatch.setattr(health, "_WORKER_NOTE", note)
+    assert not health.worker_alive()
+    health.note_worker_alive()
+    assert health.worker_alive()
+    os.utime(note, (time.time() - 100,) * 2)
+    assert not health.worker_alive()
+
+
+def test_the_pages_know_when_the_worker_is_silent(client):
+    from nano import storage, worker
     from nano.db import session_scope
     from nano.models import AppState, now
 
     worker.heartbeat()
-    assert health.worker_alive()
     status = client.get("/api/system").json()
     assert status["worker_alive"] and status["folder_shared"] and status["worker_seen_at"]
     with session_scope() as session:
         value = {"build": "x", "folder": "another"}
         session.merge(AppState(key="worker", value=value, updated_at=now() - timedelta(minutes=3)))
-    assert not health.worker_alive()
     status = client.get("/api/system").json()
     assert not status["worker_alive"] and not status["folder_shared"]
     assert storage.folder_id() == storage.folder_id() != ""

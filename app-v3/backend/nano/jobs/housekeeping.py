@@ -31,19 +31,29 @@ def remove_output(name: str) -> None:
     storage.drop_thumbnails(name)
 
 
-def _delete_step_files(session: Session, step_ids: list[str]) -> None:
+def _delete_step_files(session: Session, items: list[Item]) -> None:
+    step_ids = [s.id for i in items for s in i.steps]
     if not step_ids:
         return
+    files = session.scalars(sa.select(StoredFile).where(StoredFile.step_id.in_(step_ids))).all()
     # A render another photo still builds on (anchor, background …) must stay.
-    for file in session.scalars(sa.select(StoredFile).where(StoredFile.step_id.in_(step_ids))).all():
-        if not _used_elsewhere(session, file.name, step_ids):
+    needed = _needed_elsewhere(session, [f.name for f in files], [i.id for i in items])
+    for file in files:
+        if file.name not in needed:
             remove_output(file.name)
             session.delete(file)
 
 
-def _used_elsewhere(session: Session, output: str, step_ids: list[str]) -> bool:
-    query = sa.select(Step.id).where(Step.files.contains([{"output": output}]), Step.id.not_in(step_ids)).limit(1)
-    return session.scalar(query) is not None
+def _needed_elsewhere(session: Session, outputs: list[str], item_ids: list[str]) -> set[str]:
+    """Which of these renders the orders of other photos name, also orders that still wait
+    in ``Item.params``. One pass over the history, however many files there are."""
+    query = sa.text(
+        "select file->>'output' from steps, jsonb_array_elements(files) file"
+        " where file->>'output' = any(:outputs) and item_id <> all(:items)"
+        " union select file->>'output' from items, jsonb_array_elements(params->'order'->'files') file"
+        " where params ? 'order' and file->>'output' = any(:outputs) and id <> all(:items)"
+    )
+    return set(session.scalars(query, {"outputs": outputs, "items": item_ids}))
 
 
 def used_uploads(session: Session, among: set[str] | None = None) -> set[str]:
@@ -92,7 +102,7 @@ def _uploads_of(item: Item) -> set[str]:
 def delete_item(session: Session, item: Item) -> None:
     uploads = _uploads_of(item)
     _keep_costs(session, item.batch.kind, item.steps)
-    _delete_step_files(session, [s.id for s in item.steps])
+    _delete_step_files(session, [item])
     session.delete(item)
     delete_uploads(session, uploads)
 
@@ -110,6 +120,6 @@ def _uploads_in(settings: Any) -> set[str]:
 def delete_batch(session: Session, batch: Batch) -> None:
     uploads = _uploads_in(batch.settings).union(*(_uploads_of(i) for i in batch.items))
     _keep_costs(session, batch.kind, [s for i in batch.items for s in i.steps])
-    _delete_step_files(session, [s.id for i in batch.items for s in i.steps])
+    _delete_step_files(session, batch.items)
     session.delete(batch)
     delete_uploads(session, uploads)

@@ -35,7 +35,10 @@ export default function HistoryPage() {
           <Costs />
         </Suspense>
       ) : (
-        <RenderBrowser selected={open ? [open] : []} onPick={(render) => change({ render: render.id })} />
+        <RenderBrowser
+          selected={open ? [open] : []}
+          onPick={(render) => change({ render: render.id }, { back: true })}
+        />
       )}
       {open && !costs && <Details key={open} id={open} onClose={() => change({ render: "" })} />}
     </WidePage>

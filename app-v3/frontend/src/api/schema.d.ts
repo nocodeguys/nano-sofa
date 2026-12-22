@@ -173,7 +173,7 @@ export interface paths {
         };
         /**
          * List Batches
-         * @description Newest first.
+         * @description Newest first. Photos brought from the old site are only in the history.
          */
         get: operations["list_batches"];
         put?: never;

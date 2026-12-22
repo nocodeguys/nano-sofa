@@ -6,8 +6,9 @@ import { downloadUrl } from "@/lib/batch";
 import { fileSlug, money } from "@/lib/format";
 import { engineProblem } from "@/lib/models";
 import { EDITORIAL_STYLES } from "@/lib/options";
+import type { Change } from "@/lib/useBatchForm";
+import { useKept } from "@/lib/useKept";
 import { sameSettings, shortTitle, useRenderPage } from "@/lib/useRenderPage";
-import { useStored } from "@/lib/useStored";
 import { ErrorBox, PageIntro, Section, Spinner } from "@/ui/bits";
 import { OutputImage } from "@/ui/OutputImage";
 import { RenderStage } from "@/ui/RenderStage";
@@ -23,15 +24,21 @@ export default function EditorialPage() {
   const app = useAppConfig();
   const engine = useEngine<EngineConfig>("config");
   const page = useRenderPage("editorial", "/editorial");
-  const [saved, setSaved] = useStored<EditorialForm>("nano-sofa-v3-editorial", EMPTY);
+  const shown = page.batch?.settings.form as EditorialForm | undefined;
+  // an open picture shows what it was made with, until the person changes something
+  const [touched, setTouched] = useKept<EditorialForm | null>("editorial", null);
+  const saved = { ...EMPTY, ...(touched ?? shown) };
 
   const models = engine.data?.editorial_models ?? [];
   const wanted = saved.model || app.data?.default_models.editorial;
   const model = models.find((m) => m.id === wanted) ?? models[0];
-  const form = fitToModel({ ...EMPTY, ...saved }, model);
-  const change = (part: Partial<EditorialForm>) => setSaved((old) => ({ ...EMPTY, ...old, ...part }));
+  const form = fitToModel(saved, model);
+  const change: Change<EditorialForm> = (part) =>
+    setTouched((old) => {
+      const now = { ...EMPTY, ...(old ?? shown) };
+      return { ...now, ...(typeof part === "function" ? part(now) : part) };
+    });
 
-  const shown = page.batch?.settings.form as EditorialForm | undefined;
   const style = EDITORIAL_STYLES.find((s) => s.id === form.style);
   const problem = (model && engineProblem(model.engine, system)) || "";
   const tooShort = form.prompt.trim().length < 3;
@@ -41,7 +48,7 @@ export default function EditorialPage() {
   const stage = (
     <RenderStage
       page={page}
-      onReuse={shown && !sameSettings(shown, form) ? () => setSaved({ ...EMPTY, ...shown }) : undefined}
+      onReuse={shown && !sameSettings(shown, form) ? () => setTouched({ ...EMPTY, ...shown }) : undefined}
       frame={frameStyle((page.id && shown?.aspect) || form.aspect)}
       empty={
         <>
@@ -131,9 +138,9 @@ export default function EditorialPage() {
               photos={form.refs}
               limit={moodboardLimit(model)}
               onAdd={(photo) =>
-                setSaved((old) => ({ ...old, refs: [...old.refs.filter((r) => r.id !== photo.id), photo] }))
+                change((now) => ({ refs: [...now.refs.filter((r) => r.id !== photo.id), photo] }))
               }
-              onRemove={(id) => setSaved((old) => ({ ...old, refs: old.refs.filter((r) => r.id !== id) }))}
+              onRemove={(id) => change((now) => ({ refs: now.refs.filter((r) => r.id !== id) }))}
             />
             {form.mat && model && (
               <div className="hint">

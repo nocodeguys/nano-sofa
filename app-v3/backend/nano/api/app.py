@@ -20,6 +20,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 
 import nano.api as package
 from nano.api.deps import current_user
+from nano.api.limits import RequestLimits
 from nano.api.schemas import ErrorOut
 from nano.batches import BatchError
 from nano.catalogue_shape import CatalogueError
@@ -44,6 +45,8 @@ def create_app() -> FastAPI:
     logging.basicConfig(level=get_settings().log_level)
     # Without a login nobody sees the list of routes either.
     app = FastAPI(title="Nano Sofa Studio", lifespan=_lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
+    app.add_middleware(RequestLimits)
 
     @app.exception_handler(HTTPException)
     async def http_error(_request: Request, exc: HTTPException) -> Response:

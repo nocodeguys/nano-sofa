@@ -19,6 +19,7 @@ from nano.kinds.scene_place import measure
 from nano.kinds.scene_settings import SceneSettings
 from nano.models import ACTIVE, CANCELLED, DONE, FAILED, PAUSED, QUEUED, Batch, Item, Step, Upload, User, now
 
+KINDS = frozenset({"meli-scene"})
 _WHY: dict[LeftOut, str] = {
     "waiting": "To zdjęcie jest już w kolejce — poczekaj, aż się skończy.",
     "no_mask": "Najpierw zaznacz maski łóżek (krok 1).",
@@ -67,7 +68,8 @@ def run(
 
 def read_pattern(session: Session, batch: Batch, *, user: User) -> None:
     """Take the bed's place from a photo of one standing in a room (its mask is a paid render)."""
-    photo = SceneSettings.of(batch.settings).pattern
+    settings = SceneSettings.of(batch.settings)
+    photo = settings.pattern
     if photo is None or not batch.items:
         raise BatchError("Wgraj zdjęcie wzoru: łóżko stojące w pokoju.")
     batch.settings = {**batch.settings, "place": None, "place_from": "pattern"}
@@ -75,9 +77,17 @@ def read_pattern(session: Session, batch: Batch, *, user: User) -> None:
     if known is None or known.status in (FAILED, CANCELLED):
         files = [{"field": "image", "upload": photo.id}]
         # Only the place is read from it, so the small size is enough.
-        spec = StepSpec(action="scene.mask", fields={"size": "1K"}, files=files, key=PATTERN)
+        fields = {"size": "1K", **({"model": settings.model} if settings.model else {})}
+        spec = StepSpec(action="scene.mask", fields=fields, files=files, key=PATTERN)
         batches.add_step(session, batch, batch.items[0], spec, user=user)
     batches.touch(session, batch)
+
+
+def before_delete(_session: Session, batch: Batch, item: Item) -> None:
+    """The reading of the pattern photo hangs on one of the photos; it is about all of them."""
+    others = [i for i in batch.items if i.id != item.id]
+    for step in [s for s in item.steps if s.key == PATTERN and others]:
+        step.item = others[0]
 
 
 def set_own_mask(session: Session, batch: Batch, item: Item, upload: Upload, *, user: User) -> None:

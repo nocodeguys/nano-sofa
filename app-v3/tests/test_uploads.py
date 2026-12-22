@@ -7,6 +7,8 @@ import io
 import pytest
 from PIL import Image
 
+from conftest import bed_photo
+
 
 def picture(kind: str, exif: Image.Exif | None = None) -> bytes:
     data = io.BytesIO()
@@ -29,8 +31,10 @@ def test_a_turned_phone_photo_has_its_real_size(client, kind):
     assert (answer.json()["width"], answer.json()["height"]) == (40, 60)
 
 
-def test_other_files_are_refused(client):
-    for data in (b"not a photo", picture("PNG")[:80]):
+def test_other_files_and_cut_off_photos_are_refused(client):
+    photo = bed_photo()
+    cut = [photo[: len(photo) // 2], photo[:-30], picture("WEBP")[:-10], picture("PNG")[:80]]
+    for data in (b"not a photo", *cut):
         answer = client.post("/api/uploads", files={"file": ("x.png", data)})
         assert answer.status_code == 400
         assert answer.json()["error"]

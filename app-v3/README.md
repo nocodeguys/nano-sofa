@@ -37,8 +37,12 @@ or file name to see how the app handles that error.
 Rules that must stay true:
 
 - The browser never talks to an AI provider and never holds a key.
-- One failed photo never stops the others. Temporary errors are tried 3 times. A
-  bad key or no credit **pauses** the batch (`runner.py`), and a person resumes it.
+- One failed photo never stops the others. Temporary errors are tried 3 times. A bad key,
+  no credit or a full disk **pauses** the batch (`runner.py`), and a person resumes it.
+- Nothing that may be paid for already is ordered again by itself: no film, and no photo whose
+  answer got lost. A person can still do it.
+- Whoever changes a step locks its batch first and then reads the step again (`runner._locked`),
+  so a click and the worker never overwrite each other.
 - A killed worker costs at most the renders that were running. `tests/test_restart.py` kills it for real.
 - A batch of many photos keeps the catalogue version, model and settings it was ordered with.
   One-photo pages use the newest catalogue; each render notes its version (`Step.catalogue_version_id`).
@@ -60,7 +64,8 @@ backend/nano/
   jobs/      queue, one step, nightly work (chores.py lists it)
   kinds/     how one kind of batch plans its steps (Meli Tła: mask → background → fill;
              colour_set.py: the first colour, then the others with it as their scene)
-  api/       one file per topic; every file with `router` is found by itself
+  api/       one file per topic; every file with `router` is found by itself;
+             limits.py: how big a request may be, how many use the database at once
   migrations/ database changes (`alembic`), run by `python -m nano.migrate` at start
 frontend/src/
   app/       shell: menu, login, list of pages (pages.ts)

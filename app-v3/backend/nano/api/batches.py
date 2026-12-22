@@ -7,6 +7,7 @@ import zipfile
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Annotated, Any
+from urllib.parse import quote
 
 import sqlalchemy as sa
 from fastapi import APIRouter, Query
@@ -14,7 +15,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import selectinload
 
-from nano import batches, catalogue, storage
+from nano import batches, catalogue, kinds, storage
 from nano.api.deps import CurrentUser, Db, admin_user, problem
 from nano.api.schemas import BatchOut, BatchSummary, BatchUnchanged, Verdict, batch_out, result_image, user_name
 from nano.api.uploads import safe_filename
@@ -105,7 +106,7 @@ def spec_of(entry: JobItemIn) -> batches.StepSpec:
 def create_job(body: JobIn, user: CurrentUser, db: Db) -> BatchOut:
     """Order one or more renders. Returns at once; watch ``GET /api/batches/{id}``."""
     if body.client_token:
-        known = db.scalar(sa.select(Batch.id).where(Batch.client_token == body.client_token))
+        known = batches.already_ordered(db, body.client_token)
         if known:
             return batch_out(load_batch(db, known))
     if len(body.items) > get_settings().max_batch_photos:
@@ -306,6 +307,7 @@ def patch_item(batch_id: str, item_id: str, body: ItemPatch, db: Db) -> BatchOut
 @router.delete("/batches/{batch_id}/items/{item_id}")
 def delete_item(batch_id: str, item_id: str, db: Db) -> BatchOut:
     batch, item = _locked_item(db, batch_id, item_id)
+    kinds.before_delete(db, batch, item)
     housekeeping.delete_item(db, item)
     batches.touch(db, batch)
     return batch_out(load_batch(db, batch_id))
@@ -348,9 +350,8 @@ def download_zip(body: ZipIn) -> StreamingResponse:
         chosen.append((path, name))
     if not chosen:
         raise problem(404, "Tych plików nie ma już na serwerze.", "NOT_FOUND")
-    headers = {
-        "Content-Disposition": f'attachment; filename="{safe_filename(body.name).encode("ascii", "ignore").decode() or "nano-sofa"}.zip"'
-    }
+    title = quote(f"{safe_filename(body.name)}.zip")
+    headers = {"Content-Disposition": f"attachment; filename=\"nano-sofa.zip\"; filename*=UTF-8''{title}"}
     return StreamingResponse(_zip(chosen), media_type="application/zip", headers=headers)
 
 

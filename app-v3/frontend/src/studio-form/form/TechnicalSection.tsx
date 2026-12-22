@@ -1,5 +1,6 @@
 import type { Model } from "@/api/types";
 import { useStudio } from "../context";
+import { ASPECTS } from "../form";
 import { Labelled, Select, TextInput } from "./fields";
 
 const HELP = {
@@ -18,7 +19,9 @@ const describe = (m: Model) =>
 
 export function TechnicalSection() {
   const { page, models, choices, set } = useStudio();
-  const { form, model, aspects } = choices;
+  const { form, model } = choices;
+  const nearest =
+    model.engine === "openrouter" && !!model.aspects.length && !model.aspects.includes(form.aspect);
   const summary = [model.short, form.quality, form.aspect, form.res].filter(Boolean).join(" · ");
   return (
     <details className="advanced-section">
@@ -47,8 +50,9 @@ export function TechnicalSection() {
           <Select
             label="proporcje"
             value={form.aspect}
-            options={aspects}
+            options={ASPECTS}
             onChange={(aspect) => set({ aspect })}
+            note={nearest ? "ten model zrobi najbliższe, jakie zna" : undefined}
           />
           <Select
             label="rozdz."

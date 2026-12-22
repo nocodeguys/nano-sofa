@@ -6,6 +6,7 @@ import hashlib
 import io
 import os
 import shutil
+import threading
 import uuid
 from pathlib import Path
 
@@ -25,6 +26,8 @@ MEDIA_TYPES = {
 THUMB_SIZES = (240, 480, 960)
 # A picture beyond this would need more memory than the worker has.
 MAX_PIXELS = 60_000_000
+# A big PNG takes 100 MB while it is made small, and a page of a batch asks for many at once.
+_OPENING_PICTURES = threading.Semaphore(3)
 
 
 class BadImage(ValueError):
@@ -53,8 +56,11 @@ def inspect_image(data: bytes) -> tuple[str, int, int]:
             if usable := bool(extension) and width * height <= MAX_PIXELS:
                 image.verify()
         if usable:  # opened again: verify() refuses a PNG whose EXIF was read before it
-            with Image.open(io.BytesIO(data)) as image:
+            with _OPENING_PICTURES, Image.open(io.BytesIO(data)) as image:
                 turned = image.getexif().get(0x0112, 1) in (5, 6, 7, 8)
+                if image.format != "PNG":  # verify() does not see that the end of a JPG is missing
+                    image.draft("RGB", (240, 240))
+                    image.load()
     except Exception as exc:
         raise BadImage("Nie udało się odczytać pliku jako zdjęcia.") from exc
     if not extension:
@@ -94,7 +100,7 @@ def thumbnail(source: Path, key: str, size: int) -> Path:
     target = get_settings().thumbs_dir / str(size) / f"{key}.webp"
     if target.is_file():
         return target
-    with Image.open(source) as image:
+    with _OPENING_PICTURES, Image.open(source) as image:
         image.draft("RGB", (size * 2, size * 2))
         picture = ImageOps.exif_transpose(image)
         picture.thumbnail((size, size), Image.Resampling.LANCZOS)

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAppConfig, useEngine } from "@/api/hooks";
 import type { AppConfig, EngineConfig } from "@/api/types";
+import { useKept } from "@/lib/useKept";
 import { ErrorBox, Spinner } from "@/ui/bits";
 import { Workspace } from "@/ui/Workspace";
 import { readCatalogue } from "./catalogue";
@@ -36,14 +37,14 @@ export function StudioPage({ page }: { page: PageKind }) {
 function Loaded({ page, config, engine }: { page: PageKind; config: AppConfig; engine: EngineConfig }) {
   const catalogue = useMemo(() => readCatalogue(config), [config]);
   const models = page === "lab" ? engine.lab_models : engine.models;
-  const [raw, setRaw] = useState<Form>(START);
+  const [raw, setRaw] = useKept<Form>(`studio-${page}`, START);
   const choices = useMemo(
     () => settle(raw, catalogue, models, config.default_models[page]),
     [raw, catalogue, models, config.default_models, page],
   );
   const set: Studio["set"] = useCallback(
     (patch) => setRaw((old) => ({ ...old, ...(typeof patch === "function" ? patch(old) : patch) })),
-    [],
+    [setRaw],
   );
 
   const session = useSession(page);

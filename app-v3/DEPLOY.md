@@ -71,7 +71,7 @@ can take from a few minutes to some hours. You can go on with steps 3 to 5 meanw
 4. **Resource Limits** → Maximum Memory Limit `512m` → **Save**.
 5. **Start**.
    The normal settings of PostgreSQL are enough: the app opens about 20 connections, at
-   the most 60, and PostgreSQL allows 100.
+   the most about 75, and PostgreSQL allows 100.
 6. On the **General** page copy the **internal** URL. It looks like
    `postgres://postgres:long-password@abc123:5432/postgres`. You need it in step 5.
 
@@ -205,7 +205,8 @@ The database holds people, history and costs. Coolify copies it; the app does no
 1. Coolify → **S3 Storages** → **Add**: endpoint, bucket, access key and secret key of your
    storage (Cloudflare R2, Hetzner or Backblaze) → **Validate**.
 2. `nano-db` → **Backups** → **Add**
-   - Frequency: `0 1 * * *` (every night at one, in the time of the server)
+   - Frequency: `0 4 * * *` (every night at four, in the time of the server; the worker
+     copies the photos before that, so both copies fit together)
    - switch on **S3** and choose the storage
    - keep the last 14
 3. Click **Backup now** once.
@@ -370,7 +371,7 @@ See what the next night would remove: `python -m nano.cleanup --dry-run` in the 
 | Top bar: „serwer zdjęć nie działa” | `nano-worker` is stopped or not healthy. Read its log. |
 | Top bar: „serwer zdjęć ma inny folder” | The Source Directory is not the same in both apps (step 6). |
 | The worker restarts again and again, and the log just ends | Too little memory. Give it a higher limit, or set `BATCH_CONCURRENCY=1` and `SINGLE_CONCURRENCY=1`. |
-| A batch is paused | The message says why: mostly a wrong key or no credit. Correct it, then resume the batch on its page. |
+| A batch is paused | The message says why: mostly a wrong key, no credit, or less than 500 MB free on the disk. Correct it, then resume the batch on its page. |
 | Top bar: „dysk zajęty w …%” | Delete old batches in **Historia**, or make the disk bigger. Old Docker images: Coolify → server → **Docker Cleanup**. |
 | Forgot a password | An administrator gives a new one: **Konto i zespół** → **Nowe hasło**. |
 | The only administrator forgot the password | `nano-web` → Terminal → see below. |

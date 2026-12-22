@@ -39,7 +39,7 @@ def create_colour_set(body: ColourSetIn, user: CurrentUser, db: Db) -> BatchOut:
     if body.kind not in colour_set.KINDS:
         raise problem(400, "Nieznany rodzaj zestawu.", "BAD_KIND")
     if body.client_token:
-        known = db.scalar(sa.select(Batch.id).where(Batch.client_token == body.client_token))
+        known = batches.already_ordered(db, body.client_token)
         if known:
             return batch_out(load_batch(db, known))
     batch = batches.create(

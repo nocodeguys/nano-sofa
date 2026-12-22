@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from urllib.parse import unquote
+
 
 def order(client, uploads, *, kind="studio", action="studio.generate", field="base_image", **fields):
     body = {
@@ -121,7 +123,9 @@ def test_verdict_zip_and_delete(client, upload, run_jobs, environment):
     ).json()
     assert batch["accepted_count"] == 1 and batch["items"][0]["params"] == {"a": 1}
     names = [step_of(batch, i)["result"]["image_url"].rsplit("/", 1)[1] for i in (0, 1)]
-    answer = client.post("/api/outputs-zip", json={"files": [{"output": n, "name": "Łóżko 1.jpg"} for n in names]})
+    files = [{"output": n, "name": "Łóżko 1.jpg"} for n in names]
+    answer = client.post("/api/outputs-zip", json={"files": files, "name": "Łóżka dębowe"})
+    assert unquote(answer.headers["content-disposition"]).endswith("filename*=UTF-8''Łóżka dębowe.zip")
     import io
     import zipfile
 

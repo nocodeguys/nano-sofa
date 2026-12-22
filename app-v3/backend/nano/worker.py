@@ -14,7 +14,7 @@ from nano import storage
 from nano.as_user import drop_root
 from nano.db import session_scope
 from nano.engine.adapter import get_engine
-from nano.health import worker_alive
+from nano.health import note_worker_alive, worker_alive
 from nano.jobs import chores, queue, runner
 from nano.migrate import migrate
 from nano.models import AppState, now
@@ -45,6 +45,7 @@ def main() -> None:
     while not stop.wait(0):
         try:
             heartbeat()
+            note_worker_alive()
         except Exception:
             log.exception("heartbeat failed")
         stop.wait(20)

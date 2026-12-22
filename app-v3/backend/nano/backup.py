@@ -226,10 +226,11 @@ def restore(store: Store) -> tuple[int, list[str]]:
     with session_scope() as session:
         for upload in session.scalars(sa.select(Upload)):
             wanted[upload.sha256[:16] + Path(upload.path).suffix] = (storage.upload_path(upload.path), upload.sha256)
-        for file in session.scalars(
-            sa.select(StoredFile).where(StoredFile.deleted_at.is_(None), StoredFile.backed_up_at.is_not(None))
-        ):
+        never_copied = set()  # by its own notes; the copy of the database may be older than the one of the photos
+        for file in session.scalars(sa.select(StoredFile).where(StoredFile.deleted_at.is_(None))):
             wanted[file.name] = (get_settings().outputs_dir / file.name, "")
+            if file.backed_up_at is None:
+                never_copied.add(file.name)
         for version in session.scalars(sa.select(CatalogueVersion)):
             for name, digest in version.files.items():
                 wanted[_tail(_picture_key(name, str(digest)))] = (snapshot.blob_path(str(digest)), str(digest))
@@ -247,7 +248,7 @@ def restore(store: Store) -> tuple[int, list[str]]:
         storage.write_atomic(target, data)
         del missing[_tail(key)]
         count += 1
-    return count, sorted(place[0].name for place in missing.values())
+    return count, sorted(place[0].name for place in missing.values() if place[0].name not in never_copied)
 
 
 def main() -> None:

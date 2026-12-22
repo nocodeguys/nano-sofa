@@ -74,7 +74,7 @@ describe("a form always fits what is there now", () => {
     expect(form.bg).toBe(CATALOGUE.backgrounds[0]?.id);
   });
 
-  it("a weaker model takes back 4K, unknown proportions and quality", () => {
+  it("a weaker model takes back 4K and quality; for proportions the server finds the nearest", () => {
     const weak = {
       ...MODEL,
       resolutions: ["auto"],
@@ -82,9 +82,9 @@ describe("a form always fits what is there now", () => {
       qualities: ["low"],
       default_quality: "low",
     };
-    const { form, aspects } = choicesFor({ res: "4K", aspect: "4:5", quality: "max" }, weak);
-    expect([form.res, form.aspect, form.quality]).toEqual(["auto", "4:3", "low"]);
-    expect(aspects.map((a) => a.id)).toEqual(["4:3", "1:1"]);
+    const { form } = choicesFor({ res: "4K", aspect: "4:5", quality: "max" }, weak);
+    expect([form.res, form.aspect, form.quality]).toEqual(["auto", "4:5", "low"]);
+    expect(choicesFor({ aspect: "7:1" }).form.aspect).toBe("4:3");
   });
 
   it("an unknown model becomes the default one", () => {

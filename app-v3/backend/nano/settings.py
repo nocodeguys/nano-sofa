@@ -36,9 +36,9 @@ class Settings(BaseSettings):
     session_days: int = 30
 
     # Renders at the same time: batches, and single renders next to them.
-    batch_concurrency: int = 3
-    single_concurrency: int = 2
-    video_concurrency: int = 2
+    batch_concurrency: int = Field(3, ge=1, le=20)
+    single_concurrency: int = Field(2, ge=1, le=20)
+    video_concurrency: int = Field(2, ge=1, le=20)
     max_attempts: int = 3
     retry_wait_s: float = 10.0
     max_batch_photos: int = 200
@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     keep_intermediate_days: int = 30
     keep_test_days: int = 7
     disk_warn_percent: int = 80
+    # With less free space nothing is ordered: a paid photo could not be stored.
+    min_free_mb: int = 500
 
     # Nightly copy of originals and finished pictures (S3-type storage). Empty = off.
     backup_s3_endpoint: str = ""

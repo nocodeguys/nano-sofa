@@ -81,6 +81,12 @@ def lock(session: Session, batch_id: str) -> Batch | None:
     )
 
 
+def already_ordered(session: Session, client_token: str) -> str | None:
+    """The batch this very click has made before. The same click sent twice at once waits here."""
+    session.execute(sa.select(sa.func.pg_advisory_xact_lock(sa.func.hashtextextended(f"order:{client_token}", 0))))
+    return session.scalar(sa.select(Batch.id).where(Batch.client_token == client_token))
+
+
 def create(
     session: Session,
     *,
@@ -235,6 +241,8 @@ def requeue(session: Session, batch: Batch, step: Step, delay_s: float = 0) -> N
 
 def retry_failed(session: Session, batch: Batch, item_ids: list[str] | None = None) -> int:
     """Order the failed steps again, with a fresh set of tries."""
+    if batch.status == CANCELLED:
+        raise BatchError("Ta partia została anulowana.")
     query = sa.select(Step).where(Step.batch_id == batch.id, Step.status == FAILED, Step.superseded.is_(False))
     if item_ids is not None:
         query = query.where(Step.item_id.in_(item_ids))

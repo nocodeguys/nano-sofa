@@ -149,3 +149,32 @@ test("Lab makes a render with its own models", async ({ app }) => {
   await app.reload();
   await expect(app.getByTestId("result")).toBeVisible();
 });
+
+test("a double click pays once, and the form waits while the person looks at another page", async ({
+  app,
+}) => {
+  await open(app, "/lab");
+  await addBasePhoto(app);
+  const product = `Klik ${Date.now()}`;
+  await app.getByLabel("model produktu").fill(product);
+  await app.getByText("Ustawienia techniczne").click();
+  await app.getByLabel("proporcje").selectOption("4:5"); // the server turns it into what the model knows
+  const order = app.getByRole("button", { name: /^Generuj wariant/ }).first();
+  await order.evaluate((button: HTMLElement) => {
+    for (const ms of [0, 90, 250, 500]) setTimeout(() => button.click(), ms);
+  });
+  await expect(app.getByTestId("result")).toBeVisible({ timeout: 30_000 });
+
+  const answer = await app.request.get("/api/batches?kind=lab&mine=true&limit=20");
+  const batches = (await answer.json()) as { id: string; title: string }[];
+  const mine = batches.filter((b) => b.title.startsWith(product));
+  expect(mine).toHaveLength(1);
+  const batch = await (await app.request.get(`/api/batches/${mine[0]?.id}`)).json();
+  expect(batch.items[0].steps[0].fields.aspect).toBe("4:5");
+
+  await app.getByRole("link", { name: "Historia" }).click();
+  await expect(app).toHaveURL(/\/history/);
+  await app.getByRole("link", { name: "Lab", exact: true }).click();
+  await expect(app.getByLabel("model produktu")).toHaveValue(product);
+  await expect(app.getByTestId("base-photo")).toContainText("900 × 675 px");
+});
