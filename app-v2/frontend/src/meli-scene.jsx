@@ -7,8 +7,9 @@
       set that place for the whole batch (or it is read once from a photo of a
       bed standing in a room). Room and bed keep their pixels; the model only
       adds the shadows;
-   3. fill (optional) — mattress, bedding, plush toys, on top of step 2 (or on
-      the packshot itself when step 2 was skipped).
+   3. fill (optional) — mattress, bedding, plush toys, from one photo of them all
+      or from a photo of each, on top of step 2 (or on the packshot itself when
+      step 2 was skipped).
   Redoing a step drops that photo's later steps: they were made from the old one.
 */
 import React, { useState, useRef, useEffect } from "react";
@@ -245,6 +246,12 @@ function App() {
   const movePlace = change => setPlace({ width: placed.width, centre: placed.centre, feet: placed.feet, ...change });
   const [pattern, setPattern] = useState(null);         // {file, url} — a photo to read the place from
   const [fillOn, setFillOn] = useState({ mattress: true, bedding: false, plush: false });
+  const [fillMode, setFillMode] = useState("set");      // "set": one photo of everything | "each"
+  const [setPhoto, setSetPhoto] = useState(null);
+  const pickSet = (f) => {
+    setSetPhoto(asPhoto(f));
+    if (f) setFillOn({ mattress: true, bedding: true, plush: true });
+  };
   const [fillPhotos, setFillPhotos] = useState({});     // what it looks like
   const [layoutPhotos, setLayoutPhotos] = useState({}); // how it lies in a bed
   const pickFill = (setter, id) => (f) => {
@@ -283,7 +290,8 @@ function App() {
       fd.append("place", placeText);
     } else {
       fd.append("items", chosen.map(i => i.id).join(","));
-      for (const i of chosen) {
+      if (fillMode === "set") { if (setPhoto) fd.append("set_image", setPhoto.file); }
+      else for (const i of chosen) {
         if (fillPhotos[i.id]) fd.append(`${i.id}_image`, fillPhotos[i.id].file);
         if (layoutPhotos[i.id]) fd.append(`${i.id}_layout`, layoutPhotos[i.id].file);
       }
@@ -419,6 +427,12 @@ function App() {
     </button>
   );
   const inRun = items.filter(it => it.state).length;
+  const fillCheck = i => (
+    <label key={i.id} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}>
+      <input type="checkbox" checked={fillOn[i.id]} disabled={!!busy} onChange={e => setFillOn({ ...fillOn, [i.id]: e.target.checked })} />
+      {i.label}
+    </label>
+  );
 
   return (
     <div className="app-frame">
@@ -601,14 +615,24 @@ function App() {
             <div className="title serif">Wypełnienie łóżek</div>
             <div className="summary">{chosen.length ? chosen.map(i => i.label).join(", ") : "opcjonalne"}</div>
           </div>
-          <p className="sec-help">Opcjonalnie. Idzie na zdjęcia z nowym tłem, a tam, gdzie tła nie ma, na oryginał. Zdjęcie produktu mówi, jak rzecz wygląda; „jak leży w łóżku” — gdzie i jak ją ułożyć, np. ze zdjęcia oryginalnej aranżacji. Oba są opcjonalne; samo zdjęcie ułożenia daje też wygląd.</p>
+          <p className="sec-help">Opcjonalnie. Idzie na zdjęcia z nowym tłem, a tam, gdzie tła nie ma, na oryginał. {fillMode === "set"
+            ? "Jedno zdjęcie pokazuje wszystko naraz, najlepiej gotowe, zaścielone łóżko: model bierze z niego wygląd i ułożenie."
+            : "Zdjęcie produktu mówi, jak rzecz wygląda; „jak leży w łóżku” — gdzie i jak ją ułożyć, np. ze zdjęcia oryginalnej aranżacji. Oba są opcjonalne; samo zdjęcie ułożenia daje też wygląd."}</p>
           <div className="sec-body">
-            {FILL_ITEMS.map(i => (
+            <div className="seg" style={{ marginBottom: 14 }}>
+              <button className={fillMode === "set" ? "on" : ""} disabled={!!busy} onClick={() => setFillMode("set")}>jedno zdjęcie</button>
+              <button className={fillMode === "each" ? "on" : ""} disabled={!!busy} onClick={() => setFillMode("each")}>osobne zdjęcia</button>
+            </div>
+            {fillMode === "set" && (
+              <>
+                <PhotoSlot photo={setPhoto} label="zdjęcie całego wypełnienia" disabled={!!busy} onPick={pickSet} />
+                <div className="field-lbl" style={{ marginTop: 14 }}>{setPhoto ? "co wziąć ze zdjęcia" : "co dodać do łóżka"}</div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 18px", marginBottom: 14 }}>{FILL_ITEMS.map(fillCheck)}</div>
+              </>
+            )}
+            {fillMode === "each" && FILL_ITEMS.map(i => (
               <div key={i.id} style={{ marginBottom: 14 }}>
-                <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, marginBottom: 6 }}>
-                  <input type="checkbox" checked={fillOn[i.id]} disabled={!!busy} onChange={e => setFillOn({ ...fillOn, [i.id]: e.target.checked })} />
-                  {i.label}
-                </label>
+                <div style={{ marginBottom: 6 }}>{fillCheck(i)}</div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 16px", opacity: fillOn[i.id] ? 1 : .55 }}>
                   <PhotoSlot photo={fillPhotos[i.id]} label={`${i.label}: zdjęcie produktu`} disabled={!!busy}
                     onPick={pickFill(setFillPhotos, i.id)} />
