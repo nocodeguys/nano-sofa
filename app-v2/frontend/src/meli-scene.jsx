@@ -37,8 +37,8 @@ const VIEWS = [
 const STEP_VERB = { mask: "zaznaczam łóżko…", bg: "zmieniam tło…", fill: "wypełniam łóżko…" };
 const FILL_ITEMS = [
   { id: "mattress", label: "materac" },
-  { id: "bedding", label: "pościel" },
-  { id: "plush", label: "pluszaki" },
+  { id: "bedding", label: "pościel", layout: true },   // layout: takes an arrangement photo too
+  { id: "plush", label: "pluszaki", layout: true },
 ];
 
 let nextId = 1;
@@ -73,7 +73,7 @@ function PhotoSlot({ photo, onPick, label, disabled }) {
       <input ref={ref} type="file" accept={IMAGE_TYPES.join(",")} style={{ display: "none" }}
         onChange={e => { onPick(e.target.files[0]); e.target.value = ""; }} />
       {photo && <img src={photo.url} alt={label} style={{ width: 44, height: 44, objectFit: "cover", borderRadius: 6 }} />}
-      <button className="meli-own" disabled={disabled} onClick={() => ref.current.click()}>{photo ? "podmień zdjęcie" : `+ ${label}`}</button>
+      <button className="meli-own" disabled={disabled} onClick={() => ref.current.click()}>{photo ? "podmień ·" : "+"} {label}</button>
       {photo && <button className="meli-own" disabled={disabled} onClick={() => onPick(null)}>usuń</button>}
     </div>
   );
@@ -130,7 +130,12 @@ function App() {
   const [background, setBackground] = useState(null);
   const [bgNote, setBgNote] = useState("");
   const [fillOn, setFillOn] = useState({ mattress: true, bedding: false, plush: false });
-  const [fillPhotos, setFillPhotos] = useState({});
+  const [fillPhotos, setFillPhotos] = useState({});     // what it looks like
+  const [layoutPhotos, setLayoutPhotos] = useState({}); // how it lies in a bed
+  const pickFill = (setter, id) => (f) => {
+    setter(prev => ({ ...prev, [id]: asPhoto(f) }));
+    if (f) setFillOn(prev => ({ ...prev, [id]: true }));
+  };
   const [fillNote, setFillNote] = useState("");
   const chosen = FILL_ITEMS.filter(i => fillOn[i.id]);
 
@@ -161,7 +166,10 @@ function App() {
       fd.append("note", bgNote);
     } else {
       fd.append("items", chosen.map(i => i.id).join(","));
-      for (const i of chosen) if (fillPhotos[i.id]) fd.append(`${i.id}_image`, fillPhotos[i.id].file);
+      for (const i of chosen) {
+        if (fillPhotos[i.id]) fd.append(`${i.id}_image`, fillPhotos[i.id].file);
+        if (layoutPhotos[i.id]) fd.append(`${i.id}_layout`, layoutPhotos[i.id].file);
+      }
       fd.append("note", fillNote);
     }
     return fd;
@@ -411,16 +419,21 @@ function App() {
             <div className="title serif">Wypełnienie łóżek</div>
             <div className="summary">{chosen.length ? chosen.map(i => i.label).join(", ") : "opcjonalne"}</div>
           </div>
-          <p className="sec-help">Opcjonalnie. Idzie na zdjęcia z nowym tłem, a tam, gdzie tła nie ma, na oryginał. Możesz dodać zdjęcia własnych produktów.</p>
+          <p className="sec-help">Opcjonalnie. Idzie na zdjęcia z nowym tłem, a tam, gdzie tła nie ma, na oryginał. Zdjęcie produktu mówi, jak rzecz wygląda; „jak leży w łóżku” — gdzie i jak ją ułożyć, np. ze zdjęcia oryginalnej aranżacji. Oba są opcjonalne; samo zdjęcie ułożenia daje też wygląd.</p>
           <div className="sec-body">
             {FILL_ITEMS.map(i => (
-              <div key={i.id} style={{ marginBottom: 10 }}>
+              <div key={i.id} style={{ marginBottom: 14 }}>
                 <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, marginBottom: 6 }}>
                   <input type="checkbox" checked={fillOn[i.id]} disabled={!!busy} onChange={e => setFillOn({ ...fillOn, [i.id]: e.target.checked })} />
                   {i.label}
                 </label>
-                {fillOn[i.id] && <PhotoSlot photo={fillPhotos[i.id]} label={`zdjęcie: ${i.label}`} disabled={!!busy}
-                  onPick={f => setFillPhotos({ ...fillPhotos, [i.id]: asPhoto(f) })} />}
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 16px", opacity: fillOn[i.id] ? 1 : .55 }}>
+                  <PhotoSlot photo={fillPhotos[i.id]} label={`${i.label}: zdjęcie produktu`} disabled={!!busy}
+                    onPick={pickFill(setFillPhotos, i.id)} />
+                  {i.layout && <PhotoSlot photo={layoutPhotos[i.id]} label={`${i.label}: jak leży w łóżku`} disabled={!!busy}
+                    onPick={pickFill(setLayoutPhotos, i.id)} />}
+                </div>
+                {i.id === "plush" && fillPhotos.plush && <div className="hint">do łóżka idą dokładnie pluszaki ze zdjęcia produktu — kilka naraz pokaż na jednym zdjęciu</div>}
               </div>
             ))}
             <div className="field-lbl" style={{ marginTop: 14 }}>dodatkowe polecenie (opcjonalnie, po angielsku)</div>
