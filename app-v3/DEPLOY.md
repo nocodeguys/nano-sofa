@@ -1,6 +1,7 @@
 # How to put the new app on a server with Coolify
 
-For Coolify **version 4**. Plan about two hours. The old site is **not touched** by
+For Coolify **version 4.1.0 or newer** (the version is at the bottom left of the dashboard; an
+older one cannot give the worker time to finish a film, so update it first). Plan about two hours. The old site is **not touched** by
 any step except the last one (15), and that one is your choice.
 
 You will create three things in one Coolify project:
@@ -16,7 +17,9 @@ the server, `/data/nano-sofa`, where all photos are.
 
 **About the names of buttons.** They come from the Coolify documentation of December
 2026. Your version may use slightly different words. A **[?]** means: I could not
-confirm this detail, so look twice. Nobody has tried this guide on a real Coolify yet.
+confirm this detail, so look twice. Nobody has tried this guide on a real Coolify yet. The image
+itself is tried on GitHub after every push: it is built, web and worker start together on an empty
+database, and they make a pretend photo.
 
 **Undo.** Each step says how to go back. Until step 15 people use the old site, so you
 can stop at any point and nothing is lost.
@@ -125,16 +128,17 @@ Both apps get the **same** variables. Only `APP_ROLE` is different.
 
 Still in `nano-web`:
 
-1. **Persistent Storage** → **Add** → **Directory Mount**
-   - Source Path: `/data/nano-sofa`
-   - Destination Path: `/data`
+1. **Configuration** → **Persistent Storage** → **Add** → **Directory Mount**
+   - Source Directory: `/data/nano-sofa`
+   - Destination Directory: `/data`
 2. **Resource Limits** → Maximum Memory Limit: `1g`
 3. **Healthcheck**: switch it **off**. The app brings its own check, and Coolify uses that
    one. (If you want Coolify's own: path `/healthz`, port `8000`.)
 4. **Save**, then **Deploy**. The first build takes 5 to 10 minutes.
 
 > **Careful, later:** deleting this Directory Mount in Coolify can delete the folder
-> **with all photos**. When you delete an app, untick the option about volumes. [?]
+> **with all photos** (the documentation says so). Never delete it without a copy of
+> `/data/nano-sofa`. When you delete an app, untick every option about volumes and files.
 
 **It worked when**
 
@@ -155,7 +159,7 @@ Repeat steps 4, 5 and 6 with these differences:
 | `APP_ROLE` | `worker` |
 | Directory Mount | exactly the same: `/data/nano-sofa` → `/data` |
 | Maximum Memory Limit | `4g` |
-| **Advanced** → **Stop Grace Period** | `660` |
+| **Advanced** → **Operations** → **Stop Grace Period (seconds)** | `660` (the normal value is 30) |
 
 **Why 660 seconds?** When you deploy, the old worker first finishes the photos and films it is
 making. A film can take 10 minutes. With a shorter time Coolify stops it in the middle: the
@@ -178,7 +182,7 @@ with `worker is ready`.
 5. Add the other people: **Dodaj osobę**. The app shows a starting password **once**. Give it
    to the person yourself; the app sends no e-mails.
 
-„Serwer zdjęć” says **inny folder**? Then the Source Path is not the same in both apps. Go
+„Serwer zdjęć” says **inny folder**? Then the Source Directory is not the same in both apps. Go
 back to step 6.
 
 ## 9. A pretend photo, then a real one
@@ -359,7 +363,7 @@ See what the next night would remove: `python -m nano.cleanup --dry-run` in the 
 | The page says "No available server" or 404 | The app is not healthy yet, or the Port is not `8000`. Wait two minutes, then read the log. |
 | No lock in the address bar | DNS does not point here yet (step 2), or the ports 80 and 443 are closed in the firewall. Correct it → **Redeploy**. |
 | Top bar: „serwer zdjęć nie działa” | `nano-worker` is stopped or not healthy. Read its log. |
-| Top bar: „serwer zdjęć ma inny folder” | The Source Path is not the same in both apps (step 6). |
+| Top bar: „serwer zdjęć ma inny folder” | The Source Directory is not the same in both apps (step 6). |
 | The worker restarts again and again, and the log just ends | Too little memory. Give it a higher limit, or set `BATCH_CONCURRENCY=1` and `SINGLE_CONCURRENCY=1`. |
 | A batch is paused | The message says why: mostly a wrong key or no credit. Correct it, then resume the batch on its page. |
 | Top bar: „dysk zajęty w …%” | Delete old batches in **Historia**, or make the disk bigger. Old Docker images: Coolify → server → **Docker Cleanup**. |
@@ -375,7 +379,8 @@ python -m nano.reset_password YOUR-EMAIL
 I could read the Coolify documentation only through a search engine. Please look twice at these
 points, and correct the guide when you know better:
 
-- whether deleting an app with "volumes" ticked also deletes the shared folder (assume **yes**),
+- whether deleting a whole app also deletes the shared folder (assume **yes**; deleting the
+  Directory Mount itself can),
 - whether the dashboard's Healthcheck is on or off at the beginning,
 - whether the memory limit accepts `4g` or wants another form, such as `4096m`,
 - the exact names of the buttons in your version.
