@@ -41,6 +41,8 @@ Rules that must stay true:
   no credit or a full disk **pauses** the batch (`runner.py`), and a person resumes it.
 - Nothing that may be paid for already is ordered again by itself: no film, and no photo whose
   answer got lost. A person can still do it.
+- No order leaves the page while a chosen photo is still on its way to the server
+  (`lib/uploading.ts`); it would be made with the photo that was there before.
 - Whoever changes a step locks its batch first and then reads the step again (`runner._locked`),
   so a click and the worker never overwrite each other.
 - A killed worker costs at most the renders that were running. `tests/test_restart.py` kills it for real.

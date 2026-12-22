@@ -95,11 +95,13 @@ test("a failed test says why and can be repeated", async ({ app }) => {
     .locator("input[type=file]")
     .setInputFiles(await photo(app, "[[fail-once:SAFETY_NO_IMAGE]].png", 90));
   await app.getByRole("button", { name: /Zrób próbę/ }).click();
-  const now = app.getByRole("figure", { name: "Opublikowany" });
-  await expect(now.getByRole("alert")).toBeVisible();
-  await expect(app.getByRole("figure", { name: "Szkic" }).getByRole("img")).toBeVisible();
-  await now.getByRole("button", { name: "Ponów" }).click();
-  await expect(now.getByRole("img")).toBeVisible();
+  // The two renders run side by side, so either of them may be the one that fails.
+  const sides = app.getByRole("figure", { name: /^(Opublikowany|Szkic)$/ });
+  await expect(sides.getByRole("alert")).toHaveCount(1);
+  await expect(sides.getByRole("img")).toHaveCount(1);
+  await sides.getByRole("button", { name: "Ponów" }).click();
+  await expect(sides.getByRole("img")).toHaveCount(2);
+  await expect(sides.getByRole("alert")).toHaveCount(0);
 });
 
 test("a change made by somebody else in the meantime is not lost", async ({ app, context }) => {

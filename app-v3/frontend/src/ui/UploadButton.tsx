@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { uploadPhoto } from "@/api/hooks";
 import type { Upload } from "@/api/types";
+import { useHoldOrders } from "@/lib/uploading";
 import { isPhoto, PHOTO_TYPES } from "./PhotoPicker";
 import { useToast } from "./Toast";
 
@@ -18,6 +19,7 @@ export function UploadButton(props: {
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [share, setShare] = useState<number | null>(null);
+  useHoldOrders(share !== null);
   const toast = useToast();
   const limit = props.limit ?? 1;
 

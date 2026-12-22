@@ -5,6 +5,7 @@ import { api, call } from "@/api/client";
 import { showBatch } from "@/api/hooks";
 import type { Batch, JobItem, JobOrder } from "@/api/types";
 import { fileSlug, plural } from "@/lib/format";
+import { useUploading } from "@/lib/uploading";
 import { useToast } from "@/ui/Toast";
 import type { StudioCatalogue } from "./catalogue";
 import type { Choices } from "./form";
@@ -73,7 +74,8 @@ export function useOrders({ page, catalogue, choices, session, lastRender, pictu
     },
   });
 
-  const sending = isPending || resting;
+  const uploading = useUploading();
+  const sending = isPending || resting || uploading;
 
   const note = (tag: string, finish?: Finish, more: Partial<Note> = {}) => ({
     ...noteOf(choices, tag, catalogue, finish),

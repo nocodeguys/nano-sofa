@@ -178,3 +178,23 @@ test("a double click pays once, and the form waits while the person looks at ano
   await expect(app.getByLabel("model produktu")).toHaveValue(product);
   await expect(app.getByTestId("base-photo")).toContainText("900 × 675 px");
 });
+
+test("an order waits for the photo that is still being sent", async ({ app }) => {
+  await open(app, "/");
+  await addBasePhoto(app, "stare.png");
+  await app.route("**/api/uploads", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500)); // a big photo on a slow line
+    await route.continue();
+  });
+  await app
+    .getByTestId("base-photo")
+    .locator("input")
+    .setInputFiles(await photo(app, "nowe.png", 200));
+  const order = app.locator(".form-foot .foot-gen");
+  await expect(order).toBeDisabled();
+  await app.keyboard.press("Control+Enter"); // nothing leaves this way either
+  const sent = app.waitForRequest("**/api/jobs");
+  await order.click(); // possible again when the new photo is there
+  expect((await sent).postDataJSON().items[0].name).toBe("nowe.png");
+  await expect(app.getByTestId("result")).toBeVisible({ timeout: 30_000 });
+});

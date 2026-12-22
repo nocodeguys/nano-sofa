@@ -1,6 +1,7 @@
 import { type ReactNode, useRef } from "react";
 import type { Upload } from "@/api/types";
 import { thumb } from "@/lib/batch";
+import { useHoldOrders } from "@/lib/uploading";
 import { type Sending, useUploads } from "@/lib/useUploads";
 import { Ic, Section } from "@/ui/bits";
 import { PHOTO_TYPES } from "@/ui/PhotoPicker";
@@ -18,6 +19,7 @@ export function ReferencesSection() {
       refs: Array.from({ length: MAX_SLOTS }, (_, i) => (i === slot ? photo : (refs[i] ?? null))),
     }));
   const uploads = useUploads((photo, file) => put(slotOf.current.get(file) ?? 0, photo));
+  useHoldOrders(uploads.busy);
   if (background.locked) return null; // a catalogue backdrop takes no references
 
   // the base photo always takes one place

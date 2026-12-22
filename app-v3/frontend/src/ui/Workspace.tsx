@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useUploading } from "@/lib/uploading";
 import { Ic } from "./bits";
 
 /** The two-pane page: pictures on the left, the form on the right. */
@@ -22,6 +23,7 @@ export function FormFoot(props: {
   action?: { label: ReactNode; cost?: string; onClick: () => void; disabled?: boolean };
   children?: ReactNode;
 }) {
+  const uploading = useUploading();
   return (
     <div className="form-foot">
       <div className="foot-summary">
@@ -41,11 +43,11 @@ export function FormFoot(props: {
           <button
             type="button"
             className="foot-gen"
-            disabled={props.action.disabled}
+            disabled={props.action.disabled || uploading}
             onClick={props.action.onClick}
           >
             <span className="ico">{Ic.sparkle}</span>
-            <span>{props.action.label}</span>
+            <span>{uploading ? "Wysyłam zdjęcie…" : props.action.label}</span>
             {props.action.cost && <span className="cost">{props.action.cost}</span>}
           </button>
         )}

@@ -333,7 +333,7 @@ def test_a_photo_the_old_database_copy_does_not_call_copied(client, upload, run_
         batch, never = order(client, [upload()]), order(client, [upload()])
         run_jobs()
         names = [Path(step_of(read(client, b))["result"]["image_url"]).name for b in (batch, never)]
-        assert backup.run()["ok"]
+        assert backup.run()["copied"] >= 2  # not "ok": other tests leave photos without a file
         outputs = Path(environment["DATA_DIR"]) / "outputs"
         for key in [k for k in server.files if names[1] in k]:
             del server.files[key]

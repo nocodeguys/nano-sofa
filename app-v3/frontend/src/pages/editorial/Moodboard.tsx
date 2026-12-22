@@ -3,6 +3,7 @@ import type { Upload } from "@/api/types";
 import { thumb } from "@/lib/batch";
 import { photosOnly } from "@/lib/files";
 import { plural } from "@/lib/format";
+import { useHoldOrders } from "@/lib/uploading";
 import { useUploads } from "@/lib/useUploads";
 import { PHOTO_TYPES } from "@/ui/PhotoPicker";
 
@@ -16,6 +17,7 @@ export function Moodboard(props: {
   const { photos, limit } = props;
   const input = useRef<HTMLInputElement>(null);
   const uploads = useUploads((photo) => props.onAdd(photo));
+  useHoldOrders(uploads.busy);
   const failed = uploads.list.find((s) => s.error);
   const sending = uploads.list.filter((s) => !s.error).length;
   const free = limit - photos.length - sending;

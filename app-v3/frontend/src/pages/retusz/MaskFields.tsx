@@ -1,5 +1,6 @@
 import type { Upload } from "@/api/types";
 import { money } from "@/lib/format";
+import { useUploading } from "@/lib/uploading";
 import type { Change } from "@/lib/useBatchForm";
 import { Choice } from "@/ui/bits";
 import { UploadButton } from "@/ui/UploadButton";
@@ -16,6 +17,7 @@ export function MaskFields(props: {
   onOwn: (mask: Upload) => void;
 }) {
   const { form, change, mask, price } = props;
+  const uploading = useUploading();
   return (
     <>
       <Choice
@@ -28,7 +30,7 @@ export function MaskFields(props: {
         onChange={(maskTarget) => change({ maskTarget })}
       />
       <div className="retusz-row">
-        <button type="button" className="chip" onClick={props.onMake} disabled={props.busy}>
+        <button type="button" className="chip" onClick={props.onMake} disabled={props.busy || uploading}>
           {mask?.ref ? "Zaznacz ponownie" : "Zaznacz automatycznie"}
           {price ? ` · ~${money(price)}` : ""}
         </button>

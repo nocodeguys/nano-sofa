@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { uploadPhoto } from "@/api/hooks";
 import type { Upload } from "@/api/types";
 import { thumb } from "@/lib/batch";
+import { useHoldOrders } from "@/lib/uploading";
 import { Ic } from "./bits";
 
 export const PHOTO_TYPES = "image/jpeg,image/png,image/webp";
@@ -22,6 +23,7 @@ export function PhotoPicker(props: {
   const input = useRef<HTMLInputElement>(null);
   const abort = useRef<AbortController | null>(null);
   const [share, setShare] = useState<number | null>(null);
+  useHoldOrders(share !== null);
   const [error, setError] = useState("");
   const [over, setOver] = useState(false);
   useEffect(() => () => abort.current?.abort(), []);

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { Item } from "@/api/types";
 import { plural } from "@/lib/format";
+import { useUploading } from "@/lib/uploading";
 import { ErrorBox, Ic } from "@/ui/bits";
 import { Confirm } from "@/ui/Dialog";
 import { about, estimate, STAGE_NAME, type Stage, type StagePlan } from "./model";
@@ -31,7 +32,9 @@ export function StageButtons(props: {
 }) {
   const { stage, plan, items } = props;
   const [error, setError] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
+  const [ordering, setOrdering] = useState(false);
+  const uploading = useUploading();
+  const busy = ordering || uploading;
   const [asking, setAsking] = useState(false);
   const pricesOf = (ids: string[]) => {
     const wanted = new Set(ids);
@@ -45,19 +48,20 @@ export function StageButtons(props: {
 
   const start = async (options: RunOptions) => {
     setAsking(false);
-    setBusy(true);
+    setOrdering(true);
     setError(null);
     try {
       await props.onRun(stage, options);
     } catch (e) {
       setError(e);
     } finally {
-      setBusy(false);
+      setOrdering(false);
     }
   };
   const waiting = todo.length === 0 && !!plan?.left_out.waiting;
   let label = LABEL[stage].all;
-  if (busy) label = "Zlecam…";
+  if (ordering) label = "Zlecam…";
+  else if (uploading) label = "Wysyłam zdjęcie…";
   else if (waiting) label = "W kolejce…";
   else if (started && todo.length) label = "Zrób resztę";
   const sum = (prices: number[]) => about(prices.reduce((a, b) => a + b, 0));

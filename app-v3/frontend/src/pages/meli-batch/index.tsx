@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import type { Batch, Item } from "@/api/types";
 import { money, plural } from "@/lib/format";
+import { useUploading } from "@/lib/uploading";
 import { ErrorBox, PageIntro, Section, Spinner } from "@/ui/bits";
 import { FolderDrop } from "@/ui/FolderDrop";
 import { FormProblem } from "@/ui/FormProblem";
@@ -35,6 +36,7 @@ export default function MeliBatchPage() {
   const [error, setError] = useState<Error | null>(null);
   const [asked, setAsked] = useState<Asked | null>(null);
   const [busy, setBusy] = useState(false);
+  const uploading = useUploading();
   const toast = useToast();
 
   const items = batch?.items ?? [];
@@ -234,7 +236,7 @@ export default function MeliBatchPage() {
           <button
             type="button"
             className="copy"
-            disabled={busy}
+            disabled={busy || uploading}
             onClick={() => start(waiting.slice(0, TRIAL))}
           >
             Wypróbuj na {TRIAL}

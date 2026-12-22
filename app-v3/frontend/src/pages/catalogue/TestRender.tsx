@@ -6,6 +6,7 @@ import { useAppConfig, useBatch, useEngine, useOrder } from "@/api/hooks";
 import type { AppConfig, Batch, JobItem, Upload } from "@/api/types";
 import { currentStep, resultOf } from "@/lib/batch";
 import { money, plural } from "@/lib/format";
+import { useUploading } from "@/lib/uploading";
 import { useStored } from "@/lib/useStored";
 import { Choice, ErrorBox, Spinner } from "@/ui/bits";
 import { Lightbox } from "@/ui/Lightbox";
@@ -44,6 +45,7 @@ function Test(props: { draft: Draft; state: CatalogueState; drafted: AppConfig; 
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
   const open = params.get("proba");
+  const uploading = useUploading();
   const [photo, setPhoto] = useStored<Upload | null>("katalog.proba.zdjecie", null);
   const [stored, setSetup] = useStored<Setup>("katalog.proba", START);
   const change = (values: Partial<Setup>) => setSetup((old) => ({ ...START, ...old, ...values }));
@@ -160,7 +162,7 @@ function Test(props: { draft: Draft; state: CatalogueState; drafted: AppConfig; 
           <button
             type="button"
             className="admin-button primary"
-            disabled={!!blocked || sending || !item || draft.conflict}
+            disabled={!!blocked || sending || uploading || !item || draft.conflict}
             onClick={() => item && run(item)}
           >
             {sending ? "Wysyłam…" : `Zrób próbę${estimate ? ` · ${estimate}` : ""}`}
