@@ -10,7 +10,8 @@ and compositing helpers this module reuses):
   are laid back over the answer at the photo's full resolution, so the product
   never changes;
 - ``/api/meli-scene/fill``       — a mattress, bedding and / or plush toys put
-  into the bed. The new things overlap the frame, so the bed's own pixels
+  into the bed, each optionally from the user's product photo and arranged like
+  on a second photo (bedding, toys). The new things overlap the frame, so the bed's own pixels
   cannot be locked here: the edit is confined to a box around the bed instead.
 """
 
@@ -42,9 +43,11 @@ _FILL_MARGIN_TOP = 0.12
 
 FILL_ITEMS = {
     "mattress": "a mattress that fits the inside of the bed frame exactly and lies flat on its slats",
-    "bedding": "made-up bedding: a pillow at the headboard end and a neatly laid duvet",
+    "bedding": "bedding on a made bed: a pillow at the headboard end and a neatly laid duvet",
     "plush": "a few plush toys sitting naturally on the bed",
 }
+# With an arrangement photo the wording above must not fix a number or a pose.
+_LAYOUT_NOUNS = {"bedding": "bedding", "plush": "plush toys"}
 
 
 # ---------------------------------------------------------------------------
@@ -88,20 +91,47 @@ def build_background_prompt(note: str = "") -> str:
     ])
 
 
-def build_fill_prompt(items: list[str], slots: dict[str, int], note: str = "") -> str:
-    """Images in the turn: 1 = photo, 2 = mask, then one photo per item that
-    has one (``slots``: item → image number)."""
+def _layout_clause(item: str, slot: int, has_product: bool) -> str:
+    """How the item lies, taken from a photo of it in some other (styled) bed."""
+    noun = _LAYOUT_NOUNS[item]
+    count = "the same number of pieces, "
+    if not has_product:
+        look = f"Take the look of the {noun} from it as well"
+    else:
+        look = "Take only the arrangement from it, not the look"
+        if item == "plush":
+            # One toy on the product photo, three in the styled bed → one toy.
+            count = ""
+            look += "; if it shows more toys than that, leave the remaining places empty"
+    return (f" Arrange the {noun} as image {slot} shows: {count}the same places in the bed "
+            "(which end, which side, on or against what), the same poses, overlaps, folds and "
+            f"size relative to the bed. {look}. Ignore everything else in that photograph: "
+            "other items, its bed frame, room, camera angle and light. Redraw the arrangement "
+            "in the base photograph's own perspective.")
+
+
+def build_fill_prompt(items: list[str], slots: dict[str, int], note: str = "",
+                      layouts: Optional[dict[str, int]] = None) -> str:
+    """Images in the turn: 1 = photo, 2 = mask, then per item its product photo
+    (``slots``: item → image number) and its arrangement photo (``layouts``)."""
+    layouts = layouts or {}
     parts = [
         "Furnish the wooden bed in this photograph. The base image is the photograph to edit; "
         "the mask marks the only area you may change (white).",
         "Put into the bed:",
     ]
     for item in items:
-        line = f"- {FILL_ITEMS[item]}"
+        line = f"- {_LAYOUT_NOUNS[item] if item in layouts else FILL_ITEMS[item]}"
         if item in slots:
             line += (f". Use the real product from image {slots[item]}: the same shape, colours, "
                      "pattern and material; ignore that photograph's background and light")
-        parts.append(line + ".")
+            if item == "plush":
+                line = line.replace("a few plush toys", "plush toys")
+                line += f". Put in exactly the toys image {slots[item]} shows, once each"
+        line += "."
+        if item in layouts:
+            line += _layout_clause(item, layouts[item], item in slots)
+        parts.append(line)
     missing = [name for key, name in (("mattress", "mattress"), ("bedding", "bedding"),
                                       ("plush", "toys")) if key not in items]
     if missing:
@@ -304,6 +334,8 @@ async def scene_fill(
     mattress_image: Optional[UploadFile] = File(None),
     bedding_image: Optional[UploadFile] = File(None),
     plush_image: Optional[UploadFile] = File(None),
+    bedding_layout: Optional[UploadFile] = File(None),
+    plush_layout: Optional[UploadFile] = File(None),
 ):
     """``image_ref`` (a background-step render) is used instead of ``image`` (the packshot)."""
     model = registry.resolve(model, retusz.SURFACE)
@@ -327,17 +359,22 @@ async def scene_fill(
     bed, err = await _load_mask(mask, mask_ref, nb3_client.fit_for_mask_edit(full).size)
     if err is not None:
         return err
-    uploads = {"mattress": mattress_image, "bedding": bedding_image, "plush": plush_image}
-    references, slots = [], {}
+    products = {"mattress": mattress_image, "bedding": bedding_image, "plush": plush_image}
+    arrangements = {"bedding": bedding_layout, "plush": plush_layout}
+    references: list[tuple[str, Image.Image]] = []
+    slots: dict[str, int] = {}
+    layouts: dict[str, int] = {}
     for item in chosen:
-        if uploads[item] is None:
-            continue
-        try:
-            references.append((f"{item}_reference", await _read(uploads[item], _REF_MAX_EDGE)))
-        except Exception:
-            return _validation_error("Nie udało się odczytać zdjęcia wypełnienia.", "BAD_ITEM_IMAGE")
-        slots[item] = 2 + len(references)
+        for kind, upload, target in (("reference", products[item], slots),
+                                     ("layout", arrangements.get(item), layouts)):
+            if upload is None:
+                continue
+            try:
+                references.append((f"{item}_{kind}", await _read(upload, _REF_MAX_EDGE)))
+            except Exception:
+                return _validation_error("Nie udało się odczytać zdjęcia wypełnienia.", "BAD_ITEM_IMAGE")
+            target[item] = 2 + len(references)
     return await _edit(
         api_key=api_key, model=model, full=full, area=fill_area(bed), references=references,
-        prompt=build_fill_prompt(chosen, slots, note), summary=f"Meli Tła · {', '.join(chosen)}",
+        prompt=build_fill_prompt(chosen, slots, note, layouts), summary=f"Meli Tła · {', '.join(chosen)}",
         task=f"scene:fill:{','.join(chosen)}", output_format=output_format, output_quality=output_quality)

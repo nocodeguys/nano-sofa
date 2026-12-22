@@ -75,7 +75,36 @@ def test_fill_runs_on_the_background_render_inside_a_box_around_the_bed(client, 
     prompt = content[0]["text"]
     assert len(content) == 4 and "mattress that fits" in prompt
     assert "sitting naturally on the bed. Use the real product from image 3" in prompt
+    assert "exactly the toys image 3 shows" in prompt and "a few" not in prompt
     assert "Do not add any bedding" in prompt
+
+
+def test_fill_takes_look_and_arrangement_from_separate_photos(client, nb3):
+    nb3["reply"] = Image.new("RGB", (1024, 768), NEW)
+    toy, styled, bedding = (250, 0, 0), (0, 250, 0), (0, 0, 250)
+    r = _post(client, "fill", {
+        "mask": _box_mask(400, 300, BED), "plush_image": _png(color=toy),
+        "plush_layout": _png(color=styled), "bedding_layout": _png(color=bedding),
+    }, items="bedding,plush")
+    assert r.json()["success"]
+    content = nb3["bodies"][0]["input"]
+    near = lambda i, c: all(abs(a - b) < 8 for a, b in zip(_decode(content[i]).convert("RGB").getpixel((5, 5)), c))
+    # content[0] is the prompt, so content[n] is "image n".
+    assert len(content) == 6 and near(3, bedding) and near(4, toy) and near(5, styled)
+    lines = content[0]["text"].splitlines()
+    bed_line = next(x for x in lines if x.startswith("- bedding."))
+    toy_line = next(x for x in lines if x.startswith("- plush toys"))
+    assert "as image 3 shows" in bed_line and "look of the bedding from it as well" in bed_line and "same number" in bed_line
+    assert "real product from image 4" in toy_line and "as image 5 shows" in toy_line
+    assert "Take only the arrangement" in toy_line
+    # The number of toys follows the product photo, not the styled bed.
+    assert "exactly the toys image 4 shows, once each" in toy_line and "same number" not in toy_line and "a few" not in toy_line
+
+
+def test_photo_of_an_item_that_is_not_chosen_is_not_sent(client, nb3):
+    nb3["reply"] = Image.new("RGB", (1024, 768), NEW)
+    _post(client, "fill", {"mask": _box_mask(400, 300, BED), "plush_layout": _png()}, items="mattress")
+    assert len(nb3["bodies"][0]["input"]) == 3
 
 
 def test_rotated_phone_photo_is_read_upright():
