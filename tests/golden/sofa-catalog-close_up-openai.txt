@@ -2,20 +2,21 @@
 # engine: openai | model: gpt-image-2.5-flare | max_refs: 16
 # kind=sofa mode=catalog shot=close_up shot_type=close_up catalog_profile=ivory
 # colour=#C3BEB6 material_id=boucle aspect=4:3 res=1K
-# stats: chars=9317 camera_offset_pct=13 preserve_offset_pct=-1 scene_offset_pct=22 negative_offset_pct=95
+# stats: chars=9778 camera_offset_pct=12 preserve_offset_pct=-1 scene_offset_pct=21 negative_offset_pct=96
 
-REFERENCES (6):
+REFERENCES (7):
   1. base_product             <base-image>
   2. material_macro           boucle.jpg
   3. color_patch              color-patch:#C3BEB6
-  4. material_left            boucle-left.jpg
-  5. material_right           boucle-right.jpg
-  6. material_behavior        boucle-behavior.jpg
+  4. backdrop_patch           color-patch:#F7F5F1
+  5. material_left            boucle-left.jpg
+  6. material_right           boucle-right.jpg
+  7. material_behavior        boucle-behavior.jpg
 
 SYSTEM INSTRUCTION:
 (no system field — the persona above is the first paragraph of the prompt)
 
-PROMPT (9317 chars):
+PROMPT (9778 chars):
 You are a product photography assistant producing clean e-commerce imagery of the exact product shown in image 1. Preserve its frame geometry, cushion count, stitching pattern, leg count and leg positions, seat depth, arm height and all visible joinery exactly. Camera angle, framing and crop follow the CAMERA paragraph of the prompt; when it says to keep image 1's camera, keep it exactly. Never add throw pillows, decorative objects or accessories that are neither in image 1 nor asked for in the prompt. Never change proportions to look more editorial. Never render text, brand names or price labels.
 
 Edit the sofa in image 1 to produce a product photography variant with the specifications below. Image 1 is the geometry authority: the output shows this exact sofa, changed only where this prompt says so.
@@ -31,6 +32,8 @@ All leg contact shadows must be consistent with the shadow direction described i
 SCENE (close-up crop): behind the cropped region only the backdrop is visible, rendered softly out of focus. The backdrop is a seamless architectural-studio backdrop in warm soft ivory, base tone RGB(247,245,241) hex #F7F5F1 — a restrained neutral ivory that reads as warm and architectural without a yellow or orange cast. No horizon line, no floor-to-wall sweep, no contact shadow and no environment objects in the frame. The frame is filled by the region named in CAMERA. Lighting: midday neutral daylight, approximately 5500 K, overhead light with short even shadows. Lens: 85 mm short telephoto, mild background compression, flattering product photography standard.
 
 SOURCE BACKGROUND DISCARD — HARD REQUIREMENT: completely discard image 1's background, wall, floor, shadows and lighting gradient. Every out-of-focus pixel behind the sofa is the backdrop tone above — never image 1's background, never warmer, darker or more yellow than that tone, and never a tint borrowed from the upholstery colour.
+
+BACKDROP COLOUR AUTHORITY (image 4): image 4 is a flat patch of the exact backdrop tone #F7F5F1. The out-of-focus wall and floor behind the cropped region match it in hue and lightness, softened only by the key light's gentle falloff; they stay this light even next to a pale upholstery and never take on the upholstery's colour. Image 4 carries no texture, geometry or lighting — take nothing else from it, and never apply it to the sofa, bedding or pillows.
 
 UPHOLSTERY: neutral greige grey-beige, like light natural stone (hex #C3BEB6) bouclé fabric.
 Texture detail: Reproduce the bouclé upholstery texture shown in the reference image. Create a dense, compact textile surface made of fine, tightly curled yarn loops and small irregular knots. The loops should be low-profile, closely packed and uneven in shape, forming tiny interconnected curls and short winding clusters. Maintain an organic, non-repeating texture with no dominant weave direction. The underlying fabric should remain concealed beneath the dense loop structure.
@@ -49,9 +52,9 @@ CRITICAL ROLE SEPARATION: image 1 is the PRODUCT GEOMETRY authority. Image 2 is 
 
 MATERIAL DOMAIN MASK — HARD REQUIREMENT: apply image 2's microstructure ONLY inside the upholstered product surfaces from image 1. Never apply it to bedding, mattress, pillows, floor, wall, cyclorama, background, shadow, or empty pixels. The backdrop must be uniformly smooth matte paint: absolutely no enlarged loops, weave, fabric relief, textile pattern, projected texture, or fabric-shaped shadow outside the product. Keep all reference roles independent; do not blend visual properties across their domains.
 
-FABRIC MULTI-ANGLE OPTICAL AUTHORITY (images 4 and 5): Images 4 and 5 show the same flat target fabric from opposing oblique viewpoints. Compare them to infer the stable three-dimensional yarn relief separately from angle-dependent brightness. Preserve the same individual loops and loop clusters in both bright and shaded orientations; do not average the two views into a smooth or fine-grained surface. The looped surface is matte: loop tops catch soft diffuse highlights, the gaps between loops stay visibly darker, and the relief reads the same from either side, with no pile sheen, no pearly glints and no directional nap. Keep the relief exactly as soft and low-contrast as these photographs and the loops exactly as small; never coarser or crisper. This evidence describes material optics only. Take nothing else: not the photographed colour, white background, crop, depth of field, camera angle or light direction. Keep the selected upholstery colour and image 1 geometry authoritative.
+FABRIC MULTI-ANGLE OPTICAL AUTHORITY (images 5 and 6): Images 5 and 6 show the same flat target fabric from opposing oblique viewpoints. Compare them to infer the stable three-dimensional yarn relief separately from angle-dependent brightness. Preserve the same individual loops and loop clusters in both bright and shaded orientations; do not average the two views into a smooth or fine-grained surface. The looped surface is matte: loop tops catch soft diffuse highlights, the gaps between loops stay visibly darker, and the relief reads the same from either side, with no pile sheen, no pearly glints and no directional nap. Keep the relief exactly as soft and low-contrast as these photographs and the loops exactly as small; never coarser or crisper. This evidence describes material optics only. Take nothing else: not the photographed colour, white background, crop, depth of field, camera angle or light direction. Keep the selected upholstery colour and image 1 geometry authoritative.
 
-FABRIC LIGHT-RESPONSE AUTHORITY (image 6): image 6 shows the same target fabric bent over a fold or curved edge. Copy ONLY how the looped surface behaves there: on convex edges the loops open slightly and their tops catch the light, in concave bends and seams they press into denser, darker clusters, and the fabric's thickness rounds every edge softly. Loop size stays the same on flat panels, curves and edges, never stretched, shrunk or smoothed. It is a thick, springy textile upholstered taut over foam: it bends in broad soft radii and never forms thin sharp creases, crumples, ripples or gathered wrinkles on flat panels. Take nothing else from image 6: not its photographed colour, crop, fold, camera angle or depth of field. Keep the selected upholstery colour authoritative.
+FABRIC LIGHT-RESPONSE AUTHORITY (image 7): image 7 shows the same target fabric bent over a fold or curved edge. Copy ONLY how the looped surface behaves there: on convex edges the loops open slightly and their tops catch the light, in concave bends and seams they press into denser, darker clusters, and the fabric's thickness rounds every edge softly. Loop size stays the same on flat panels, curves and edges, never stretched, shrunk or smoothed. It is a thick, springy textile upholstered taut over foam: it bends in broad soft radii and never forms thin sharp creases, crumples, ripples or gathered wrinkles on flat panels. Take nothing else from image 7: not its photographed colour, crop, fold, camera angle or depth of field. Keep the selected upholstery colour authoritative.
 
 OUTPUT STYLE: e-commerce hero photography, photorealistic, neutral color grading
 
