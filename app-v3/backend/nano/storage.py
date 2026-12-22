@@ -49,9 +49,12 @@ def inspect_image(data: bytes) -> tuple[str, int, int]:
         with Image.open(io.BytesIO(data)) as image:
             extension = EXTENSIONS.get(image.format or "")
             width, height = image.size
-            turned = image.getexif().get(0x0112, 1) in (5, 6, 7, 8)
-            if extension and width * height <= MAX_PIXELS:
+            turned = False
+            if usable := bool(extension) and width * height <= MAX_PIXELS:
                 image.verify()
+        if usable:  # opened again: verify() refuses a PNG whose EXIF was read before it
+            with Image.open(io.BytesIO(data)) as image:
+                turned = image.getexif().get(0x0112, 1) in (5, 6, 7, 8)
     except Exception as exc:
         raise BadImage("Nie udało się odczytać pliku jako zdjęcia.") from exc
     if not extension:
