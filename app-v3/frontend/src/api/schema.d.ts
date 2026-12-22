@@ -622,6 +622,180 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/meli-scene": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Scene */
+        post: operations["create_scene"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meli-scene/{batch_id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Scene Photo
+         * @description A photo that is already in the batch is not added twice.
+         */
+        post: operations["add_scene_photo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meli-scene/{batch_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Scene Plan
+         * @description What each step would take now. The page shows it before anything is paid for.
+         */
+        get: operations["scene_plan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meli-scene/{batch_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Stage */
+        post: operations["run_stage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meli-scene/{batch_id}/pattern": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Pattern
+         * @description ScenePlace the beds like on the batch's pattern photo.
+         */
+        post: operations["read_pattern"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meli-scene/{batch_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Scene
+         * @description Drop what waits; the batch stays open and earlier results come back.
+         */
+        post: operations["stop_scene"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meli-scene/{batch_id}/items/{item_id}/mask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Own Mask
+         * @description Use this uploaded picture as the photo's mask (the bed white, the rest black).
+         */
+        post: operations["own_mask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meli-scene/{batch_id}/items/{item_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Item
+         * @description After a redo that failed: show the previous result again.
+         */
+        post: operations["restore_item"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meli-scene/{batch_id}/zip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Scene Zip
+         * @description ``final`` = the filled bed, or the background where nothing was filled.
+         */
+        get: operations["scene_zip"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/colour-sets": {
         parameters: {
             query?: never;
@@ -1772,6 +1946,221 @@ export interface components {
             photo?: string | null;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * SceneBed
+         * @description The bed's box on its packshot (shares of the frame) and its real proportions.
+         */
+        SceneBed: {
+            /** X0 */
+            x0: number;
+            /** Y0 */
+            y0: number;
+            /** X1 */
+            x1: number;
+            /** Y1 */
+            y1: number;
+            /** Aspect */
+            aspect: number;
+        };
+        /**
+         * SceneIn
+         * @description The first photo opens the batch; the rest follow one by one.
+         */
+        SceneIn: {
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /** Settings */
+            settings?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Client Token
+             * @description random per folder; a repeat finds the same batch
+             */
+            client_token: string;
+            photo: components["schemas"]["ScenePhotoIn"];
+        };
+        /**
+         * ScenePhoto
+         * @description An uploaded photo as the page got it from ``POST /api/uploads``.
+         */
+        ScenePhoto: {
+            /** Id */
+            id: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Width
+             * @default 1
+             */
+            width: number;
+            /**
+             * Height
+             * @default 1
+             */
+            height: number;
+            /**
+             * Bytes
+             * @default 0
+             */
+            bytes: number;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+            /**
+             * Thumb Url
+             * @default
+             */
+            thumb_url: string;
+        };
+        /** ScenePhotoIn */
+        ScenePhotoIn: {
+            /** Upload Id */
+            upload_id: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+        };
+        /** ScenePlace */
+        ScenePlace: {
+            /** Width */
+            width: number;
+            /** Centre */
+            centre: number;
+            /** Feet */
+            feet: number;
+        };
+        /** ScenePlan */
+        ScenePlan: {
+            /** Version */
+            version: number;
+            settings: components["schemas"]["SceneSettings"];
+            mask: components["schemas"]["SceneStage"];
+            background: components["schemas"]["SceneStage"];
+            fill: components["schemas"]["SceneStage"];
+            /** @description where the beds of this batch stand now */
+            place: components["schemas"]["ScenePlace"] | null;
+            /**
+             * Beds
+             * @description photo id → its bed, for the sliders
+             */
+            beds: {
+                [key: string]: components["schemas"]["SceneBed"];
+            };
+            /**
+             * Pattern Status
+             * @enum {string}
+             */
+            pattern_status: "" | "working" | "done" | "failed";
+            /** Pattern Error */
+            pattern_error: string;
+        };
+        /** SceneRunIn */
+        SceneRunIn: {
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "mask" | "background" | "fill";
+            /**
+             * Item Ids
+             * @description exactly these photos, also when they are done
+             */
+            item_ids?: string[] | null;
+            /**
+             * Only Missing
+             * @description false = all photos again
+             * @default true
+             */
+            only_missing: boolean;
+            /** Limit */
+            limit?: number | null;
+        };
+        /** SceneSettings */
+        SceneSettings: {
+            /**
+             * Size
+             * @default 2K
+             * @enum {string}
+             */
+            size: "1K" | "2K";
+            /**
+             * Model
+             * @default
+             */
+            model: string;
+            background?: components["schemas"]["ScenePhoto"] | null;
+            place?: components["schemas"]["ScenePlace"] | null;
+            /**
+             * Place From
+             * @default auto
+             * @enum {string}
+             */
+            place_from: "auto" | "pattern";
+            pattern?: components["schemas"]["ScenePhoto"] | null;
+            /**
+             * Fill Mode
+             * @default set
+             * @enum {string}
+             */
+            fill_mode: "set" | "each";
+            /**
+             * Fill Items
+             * @default [
+             *       "mattress"
+             *     ]
+             */
+            fill_items: ("mattress" | "bedding" | "plush")[];
+            fill_set?: components["schemas"]["ScenePhoto"] | null;
+            /**
+             * Fill Products
+             * @default {}
+             */
+            fill_products: {
+                [key: string]: components["schemas"]["ScenePhoto"] | null;
+            };
+            /**
+             * Fill Layouts
+             * @default {}
+             */
+            fill_layouts: {
+                [key: string]: components["schemas"]["ScenePhoto"] | null;
+            };
+            /**
+             * Fill Note
+             * @default
+             */
+            fill_note: string;
+        };
+        /**
+         * SceneStage
+         * @description Photo ids: ``todo`` = what "do the rest" takes, ``ready`` = what "all again" takes.
+         */
+        SceneStage: {
+            /** Todo */
+            todo: string[];
+            /**
+             * Outdated
+             * @description done, but with other settings than the batch has now
+             */
+            outdated: string[];
+            /** Ready */
+            ready: string[];
+            /** Left Out */
+            left_out: {
+                [key: string]: number;
+            };
         };
         /** StartIn */
         StartIn: {
@@ -3252,6 +3641,302 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BatchOut"];
                 };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    create_scene: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SceneIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    add_scene_photo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenePhotoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    scene_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenePlan"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    run_stage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SceneRunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    read_pattern: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    stop_scene: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    own_mask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenePhotoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    restore_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    scene_zip: {
+        parameters: {
+            query?: {
+                which?: "accepted" | "all";
+                stage?: "final" | "background" | "fill";
+            };
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client Error */
             "4XX": {

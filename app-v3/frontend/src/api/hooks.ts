@@ -81,7 +81,10 @@ async function fetchBatch(client: QueryClient, id: string): Promise<Batch> {
   const old = client.getQueryData<Batch>(batchKey(id));
   const params = { path: { batch_id: id }, query: old ? { since: old.version } : {} };
   const answer = await call(api.GET("/api/batches/{batch_id}", { params }));
-  return "unchanged" in answer ? (old as Batch) : answer;
+  const got = "unchanged" in answer ? (old as Batch) : answer;
+  // A click may have been answered while this request was on its way; that answer is newer.
+  const shown = client.getQueryData<Batch>(batchKey(id));
+  return shown && shown.version > got.version ? shown : got;
 }
 
 /** A batch that keeps itself up to date: every 1.5 s while something is being made. */

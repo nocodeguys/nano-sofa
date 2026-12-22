@@ -1,8 +1,9 @@
 /* Choosing many photos: drop a folder, pick a folder, or pick files. */
 import { type ChangeEvent, type ReactNode, useRef, useState } from "react";
-import { droppedPhotos, photosOnly } from "@/lib/files";
+import { droppedFiles, photosOnly, skippedNote } from "@/lib/files";
 import { Ic } from "./bits";
 import { PHOTO_TYPES } from "./PhotoPicker";
+import { useToast } from "./Toast";
 
 export function FolderDrop(props: {
   title: string;
@@ -14,13 +15,18 @@ export function FolderDrop(props: {
   const files = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [note, setNote] = useState("");
+  const toast = useToast();
 
-  function take(found: File[]) {
-    setNote(found.length ? "" : "Nie ma tu zdjęć JPG, PNG ani WEBP.");
-    if (found.length) props.onFiles(found);
+  function take(files: File[]) {
+    const found = photosOnly(files);
+    const skipped = skippedNote(files);
+    setNote(found.length ? "" : skipped);
+    if (!found.length) return;
+    if (skipped) toast(skipped, "error"); // not here: the page may open the new batch at once
+    props.onFiles(found);
   }
   const picked = (e: ChangeEvent<HTMLInputElement>) => {
-    take(photosOnly([...(e.target.files ?? [])]));
+    take([...(e.target.files ?? [])]);
     e.target.value = "";
   };
 
@@ -39,7 +45,7 @@ export function FolderDrop(props: {
         onDrop={async (e) => {
           e.preventDefault();
           setOver(false);
-          if (!props.disabled) take(await droppedPhotos(e.dataTransfer));
+          if (!props.disabled) take(await droppedFiles(e.dataTransfer));
         }}
       >
         <span className="thumb">{Ic.upload}</span>
