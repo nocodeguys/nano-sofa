@@ -48,11 +48,10 @@ def system_status(db: Db) -> SystemStatus:
     settings = get_settings()
     worker = db.get(AppState, "worker")
     backup = db.get(AppState, "backup")
-    counts = dict(
-        db.execute(
-            sa.select(Step.status, sa.func.count()).where(Step.status.in_((QUEUED, RUNNING))).group_by(Step.status)
-        ).tuples()
+    rows = db.execute(
+        sa.select(Step.status, sa.func.count()).where(Step.status.in_((QUEUED, RUNNING))).group_by(Step.status)
     )
+    counts = {status: count for status, count in rows.tuples()}  # dict(rows) fails: a result has keys() too
     percent = storage.disk_usage()["percent"]
     return SystemStatus(
         build=settings.build_sha[:12],

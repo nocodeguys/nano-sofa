@@ -157,3 +157,13 @@ def test_config_answers_come_from_the_engine(client):
     docs = client.get("/api/engine/param-docs").text
     assert "boucl" in docs
     assert client.get("/api/engine/history").status_code == 404
+
+
+def test_the_status_line_counts_waiting_work(client, upload):
+    before = client.get("/api/system").json()
+    assert before["fake_ai"] is True
+    order = {"action": "studio.generate", "files": [{"field": "base_image", "upload": upload()["id"]}]}
+    batch = client.post("/api/jobs", json={"kind": "studio", "items": [order]}).json()
+    assert client.get("/api/system").json()["jobs_waiting"] == before["jobs_waiting"] + 1
+    client.post(f"/api/batches/{batch['id']}/cancel")
+    assert client.get("/api/system").json()["jobs_waiting"] == before["jobs_waiting"]

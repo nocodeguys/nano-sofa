@@ -3,11 +3,12 @@ import { test as base, expect, type Page } from "@playwright/test";
 export const EMAIL = process.env.ADMIN_EMAIL ?? "admin@example.com";
 export const PASSWORD = process.env.ADMIN_PASSWORD ?? "probne-haslo-1";
 
-/** A signed-in page. A page error or a failed script fails the test. */
+/** A signed-in page. A script error or a broken server answer (500…) fails the test. */
 export const test = base.extend<{ app: Page }>({
   app: async ({ page }, use) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
+    page.on("response", (r) => r.status() >= 500 && errors.push(`${r.status()} ${r.url()}`));
     const answer = await page.request.post("/api/auth/login", { data: { email: EMAIL, password: PASSWORD } });
     expect(answer.ok()).toBe(true);
     await use(page);
