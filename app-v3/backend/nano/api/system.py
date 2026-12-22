@@ -76,11 +76,8 @@ def system_status(db: Db) -> SystemStatus:
     settings = get_settings()
     notes = {s.key: s for s in db.scalars(sa.select(AppState).where(AppState.key.in_(("worker", "backup", "nightly"))))}
     worker = notes.get("worker")
-    counts = dict(
-        db.execute(
-            sa.select(Step.status, sa.func.count()).where(Step.status.in_((QUEUED, RUNNING))).group_by(Step.status)
-        ).tuples()
-    )
+    open_steps = sa.select(Step.status, sa.func.count()).where(Step.status.in_((QUEUED, RUNNING)))
+    counts = {status: number for status, number in db.execute(open_steps.group_by(Step.status))}
     disk = storage.disk_usage()
     return SystemStatus(
         build=settings.build_sha[:12],

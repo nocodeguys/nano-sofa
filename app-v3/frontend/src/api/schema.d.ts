@@ -4,6 +4,78 @@
  */
 
 export interface paths {
+    "/api/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change Own Name */
+        patch: operations["change_own_name"];
+        trace?: never;
+    };
+    "/api/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Users */
+        get: operations["list_users"];
+        put?: never;
+        /** Add User */
+        post: operations["add_user"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change User */
+        patch: operations["change_user"];
+        trace?: never;
+    };
+    "/api/users/{user_id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Password
+         * @description A new password for somebody who forgot theirs; ends their logins everywhere.
+         */
+        post: operations["reset_password"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -510,6 +582,41 @@ export interface components {
             /** Fake Ai */
             fake_ai: boolean;
         };
+        /**
+         * BackupStatus
+         * @description The nightly copy of photos to a storage (``nano.backup``).
+         */
+        BackupStatus: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * At
+             * @description the last try
+             */
+            at?: string | null;
+            /** Last Ok */
+            last_ok?: string | null;
+            /**
+             * Ok
+             * @default true
+             */
+            ok: boolean;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /**
+             * Copied
+             * @default 0
+             */
+            copied: number;
+            /**
+             * Waiting
+             * @default 0
+             */
+            waiting: number;
+        };
         /** BatchOut */
         BatchOut: {
             /** Id */
@@ -781,6 +888,55 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** NameIn */
+        NameIn: {
+            /** Name */
+            name: string;
+        };
+        /** NewUserIn */
+        NewUserIn: {
+            /** Email */
+            email: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Role
+             * @default user
+             * @enum {string}
+             */
+            role: "admin" | "user";
+        };
+        /**
+         * NightlyStatus
+         * @description The nightly clean-up (``nano.cleanup``).
+         */
+        NightlyStatus: {
+            /** At */
+            at?: string | null;
+            /**
+             * Ok
+             * @default true
+             */
+            ok: boolean;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /**
+             * Files
+             * @default 0
+             */
+            files: number;
+            /**
+             * Bytes
+             * @default 0
+             */
+            bytes: number;
+        };
         /** PasswordIn */
         PasswordIn: {
             /** Current */
@@ -855,22 +1011,36 @@ export interface components {
             worker_alive: boolean;
             /** Worker Build */
             worker_build: string;
+            /** Worker Seen At */
+            worker_seen_at: string | null;
+            /** Folder Shared */
+            folder_shared: boolean;
             /** Jobs Waiting */
             jobs_waiting: number;
             /** Jobs Running */
             jobs_running: number;
             /** Disk Percent */
             disk_percent: number;
+            /**
+             * Disk Free
+             * @description bytes
+             */
+            disk_free: number;
+            /**
+             * Disk Total
+             * @description bytes
+             */
+            disk_total: number;
             /** Disk Warning */
             disk_warning: boolean;
+            /** Disk Warn Percent */
+            disk_warn_percent: number;
             /** Keys */
             keys: {
                 [key: string]: boolean;
             };
-            /** Backup */
-            backup: {
-                [key: string]: unknown;
-            } | null;
+            backup: components["schemas"]["BackupStatus"];
+            nightly: components["schemas"]["NightlyStatus"];
             /** Fake Ai */
             fake_ai: boolean;
         };
@@ -914,6 +1084,24 @@ export interface components {
             /** Last Login At */
             last_login_at: string | null;
         };
+        /** UserPatch */
+        UserPatch: {
+            /** Name */
+            name?: string | null;
+            /** Role */
+            role?: ("admin" | "user") | null;
+            /** Active */
+            active?: boolean | null;
+        };
+        /**
+         * UserWithPassword
+         * @description The only time the password can be seen; the database keeps its hash.
+         */
+        UserWithPassword: {
+            user: components["schemas"]["UserOut"];
+            /** Password */
+            password: string;
+        };
         /** ZipEntry */
         ZipEntry: {
             /** Output */
@@ -943,6 +1131,167 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    change_own_name: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_users: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    add_user: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewUserIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserWithPassword"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    change_user: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    reset_password: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserWithPassword"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     login: {
         parameters: {
             query?: never;
