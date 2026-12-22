@@ -184,6 +184,7 @@ class Step(Base):
     error_detail: Mapped[str] = mapped_column(sa.Text, default="")
     retryable: Mapped[bool] = mapped_column(default=False)
     user_id: Mapped[int | None] = mapped_column(sa.ForeignKey("users.id", ondelete="SET NULL"))
+    catalogue_version_id: Mapped[int | None] = mapped_column(sa.ForeignKey("catalogue_versions.id"))
     queued_at: Mapped[datetime] = mapped_column(default=now)
     started_at: Mapped[datetime | None]
     finished_at: Mapped[datetime | None]
@@ -202,6 +203,19 @@ class StoredFile(Base):
     created_at: Mapped[datetime] = mapped_column(default=now, index=True)
     backed_up_at: Mapped[datetime | None]
     deleted_at: Mapped[datetime | None]
+
+
+class PastCost(Base):
+    """What a render cost whose batch was deleted: deleting photos must not change last month's total."""
+
+    __tablename__ = "past_costs"
+    id: Mapped[int] = mapped_column(sa.BigInteger, primary_key=True)
+    finished_at: Mapped[datetime] = mapped_column(index=True)
+    user_id: Mapped[int | None] = mapped_column(sa.ForeignKey("users.id", ondelete="SET NULL"))
+    kind: Mapped[str] = mapped_column(sa.String(24))
+    model: Mapped[str] = mapped_column(sa.String(120))
+    status: Mapped[str] = mapped_column(sa.String(12))
+    cost: Mapped[float]
 
 
 class AppState(Base):

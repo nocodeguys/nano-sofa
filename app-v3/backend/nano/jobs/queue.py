@@ -11,7 +11,7 @@ import logging
 import threading
 from collections.abc import Callable
 from functools import lru_cache
-from typing import Any
+from typing import Any, Literal
 
 import sqlalchemy as sa
 from dbos import DBOS, DBOSClient, EnqueueOptions
@@ -23,7 +23,9 @@ from nano.settings import get_settings
 
 log = logging.getLogger("nano.queue")
 
-BATCH_QUEUE, SINGLE_QUEUE = "batch", "single"
+# A film takes minutes and a batch hours, so neither may keep a person waiting who
+# wants one picture: each has its own queue.
+Lane = Literal["batch", "single", "video"]
 _WORKFLOW = "run_step"
 # Fixed on purpose: a new release must pick up the jobs of the old one.
 _APP_VERSION = "1"
@@ -48,12 +50,12 @@ def workflow_id(step: Step) -> str:
     return f"{step.id}-{step.run_no}"
 
 
-def enqueue(session: Session, step: Step, *, single: bool, delay_s: float = 0) -> None:
+def enqueue(session: Session, step: Step, *, lane: Lane, delay_s: float = 0) -> None:
     """Queue one run of a step inside the caller's transaction."""
     session.flush()
     options: EnqueueOptions = {
         "workflow_name": _WORKFLOW,
-        "queue_name": SINGLE_QUEUE if single else BATCH_QUEUE,
+        "queue_name": lane,
         "workflow_id": workflow_id(step),
         "app_version": _APP_VERSION,
     }
@@ -95,8 +97,13 @@ def start_worker(run_step: Callable[[str, int], None], every: list[tuple[str, st
     for name, cron, function in every:
         chores.append((name, cron, _chore(name, function)))
     DBOS.launch()
-    DBOS.register_queue(BATCH_QUEUE, worker_concurrency=settings.batch_concurrency, polling_interval_sec=0.5)
-    DBOS.register_queue(SINGLE_QUEUE, worker_concurrency=settings.single_concurrency, polling_interval_sec=0.3)
+    at_once: dict[Lane, int] = {
+        "batch": settings.batch_concurrency,
+        "single": settings.single_concurrency,
+        "video": settings.video_concurrency,
+    }
+    for lane, number in at_once.items():
+        DBOS.register_queue(lane, worker_concurrency=number, polling_interval_sec=0.4)
     DBOS.apply_schedules(
         [{"schedule_name": name, "workflow_fn": chore, "schedule": cron} for name, cron, chore in chores]
     )

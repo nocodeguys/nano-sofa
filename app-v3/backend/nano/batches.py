@@ -20,9 +20,11 @@ from nano.models import (
     CANCELLED,
     FAILED,
     PAUSED,
+    PUBLISHED,
     QUEUED,
     STEP_OPEN,
     Batch,
+    CatalogueVersion,
     Item,
     Step,
     Upload,
@@ -47,6 +49,12 @@ class StepSpec:
     fields: dict[str, Any] = field(default_factory=dict)
     files: list[dict[str, str]] = field(default_factory=list)  # {"field", "upload" | "output"}
     key: str = "render"
+
+
+def lane_of(batch: Batch, step: Step) -> queue.Lane:
+    if step.action == "video.generate":
+        return "video"
+    return "batch" if batch.kind in BATCH_KINDS else "single"
 
 
 def touch(session: Session, batch: Batch | str) -> None:
@@ -131,8 +139,8 @@ def add_step(session: Session, batch: Batch, item: Item, spec: StepSpec, *, user
     check_spec(session, spec)
     fields = dict(spec.fields)
     surface = ACTIONS[spec.action].surface
+    version = _catalogue_for(session, batch)
     if surface and not fields.get("model"):  # frozen now, so a later change of the default cannot mix models
-        version = catalogue.get(session, batch.catalogue_version_id)
         fields["model"] = version.payload["default_models"].get(surface, "")
     supersede(session, item, [spec.key])
     step = Step(
@@ -144,13 +152,22 @@ def add_step(session: Session, batch: Batch, item: Item, spec: StepSpec, *, user
         files=spec.files,
         model=str(fields.get("model") or ""),
         user_id=user.id if user else None,
+        catalogue_version_id=version.id,
         status=PAUSED if batch.status == PAUSED else QUEUED,
     )
     session.add(step)
     if step.status == QUEUED:
-        queue.enqueue(session, step, single=batch.kind not in BATCH_KINDS)
+        queue.enqueue(session, step, lane=lane_of(batch, step))
     touch(session, batch)
     return step
+
+
+def _catalogue_for(session: Session, batch: Batch) -> CatalogueVersion:
+    """A long batch keeps the catalogue it started with, so all its photos match. A person working on
+    one photo gets the newest one. A test of the draft stays with the draft."""
+    version = catalogue.get(session, batch.catalogue_version_id)
+    follows = batch.kind not in BATCH_KINDS and version.status == PUBLISHED
+    return catalogue.published(session) if follows else version
 
 
 def supersede(session: Session, item: Item, keys: list[str]) -> None:
@@ -210,7 +227,7 @@ def resume(session: Session, batch: Batch) -> int:
 
 def requeue(session: Session, batch: Batch, step: Step, delay_s: float = 0) -> None:
     step.status, step.run_no = QUEUED, step.run_no + 1
-    queue.enqueue(session, step, single=batch.kind not in BATCH_KINDS, delay_s=delay_s)
+    queue.enqueue(session, step, lane=lane_of(batch, step), delay_s=delay_s)
 
 
 def retry_failed(session: Session, batch: Batch, item_ids: list[str] | None = None) -> int:

@@ -130,12 +130,12 @@ def _day_start(day: date) -> sa.ColumnElement[datetime]:
     return sa.func.timezone(TIMEZONE, sa.cast(day.isoformat(), sa.DateTime(timezone=False)))
 
 
-def in_days(first: date | None, last: date | None) -> Conditions:
+def in_days(when: Any, first: date | None, last: date | None) -> Conditions:
     found: Conditions = []
     if first:
-        found.append(Step.finished_at >= _day_start(first))
+        found.append(when >= _day_start(first))
     if last:
-        found.append(Step.finished_at < _day_start(date.fromordinal(last.toordinal() + 1)))
+        found.append(when < _day_start(date.fromordinal(last.toordinal() + 1)))
     return found
 
 
@@ -282,7 +282,7 @@ def list_history(
     limit: Annotated[int, Query(ge=1, le=200)] = 60,
 ) -> HistoryPage:
     """Finished renders, newest first."""
-    conditions = in_days(first_day, last_day)
+    conditions = in_days(Step.finished_at, first_day, last_day)
     if kind:
         conditions.append(Batch.kind.in_(kind))
     if user is not None:
@@ -331,7 +331,8 @@ def get_render(step_id: str, db: Db) -> RenderDetails:
     step = next(iter(_load(db, [step_id])), None)
     if step is None or step.status not in (DONE, FAILED) or step.finished_at is None:
         raise problem(404, "Nie ma takiego zdjęcia w historii — mogło zostać usunięte.", "NOT_FOUND")
-    version = db.get(CatalogueVersion, step.batch.catalogue_version_id) if step.batch.catalogue_version_id else None
+    version_id = step.catalogue_version_id or step.batch.catalogue_version_id
+    version = db.get(CatalogueVersion, version_id) if version_id else None
     facts = {
         key: value
         for key, value in (step.result or {}).items()

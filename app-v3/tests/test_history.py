@@ -203,6 +203,16 @@ def test_costs_add_up_and_a_day_is_a_polish_day(client, old_renders):
     assert history(client, kind="koszty", first_day="2024-07-02", last_day="2024-07-02")["total"] == 2
 
 
+def test_deleting_photos_does_not_change_what_was_spent(client, run_jobs):
+    before = client.get("/api/costs").json()["total"]
+    batch = editorial(client, "do usunięcia")
+    run_jobs()
+    spent = client.get("/api/costs").json()["total"]
+    assert spent["cost"] > before["cost"]
+    assert client.delete(f"/api/batches/{batch['id']}").status_code == 204
+    assert client.get("/api/costs").json()["total"] == spent
+
+
 def test_everybody_with_an_account_sees_history_and_costs(app, anonymous, client):
     from fastapi.testclient import TestClient
 

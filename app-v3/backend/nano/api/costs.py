@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from nano.api.deps import Db
 from nano.api.history import TIMEZONE, in_days, model_label
 from nano.api.schemas import user_name
-from nano.models import DONE, FAILED, Batch, Step, User
+from nano.models import DONE, FAILED, Batch, PastCost, Step, User
 
 router = APIRouter(prefix="/api", tags=["history"])
 
@@ -51,6 +51,20 @@ class _Sums:
         return sorted(self.lines.values(), key=lambda line: (-line.cost, -line.renders, line.label))
 
 
+def _paid_renders(first_day: date | None, last_day: date | None) -> sa.Subquery:
+    """Finished renders, and those whose photos were deleted since."""
+    kept = (
+        sa.select(Step.finished_at, Step.user_id, Batch.kind, Step.model, Step.status, Step.cost)
+        .join(Batch, Batch.id == Step.batch_id)
+        .where(Step.status.in_((DONE, FAILED)), Step.finished_at.is_not(None))
+        .where(*in_days(Step.finished_at, first_day, last_day))
+    )
+    past = sa.select(
+        PastCost.finished_at, PastCost.user_id, PastCost.kind, PastCost.model, PastCost.status, PastCost.cost
+    ).where(*in_days(PastCost.finished_at, first_day, last_day))
+    return sa.union_all(kept, past).subquery("paid")
+
+
 @router.get("/costs")
 def get_costs(
     db: Db,
@@ -60,26 +74,26 @@ def get_costs(
     kind: str = "",
     user: int | None = None,
 ) -> CostReport:
-    local_time = sa.func.timezone(TIMEZONE, Step.finished_at)
+    paid = _paid_renders(first_day, last_day)
+    local_time = sa.func.timezone(TIMEZONE, paid.c.finished_at)
     period = sa.func.to_char(local_time, "YYYY-MM-DD" if by == "day" else "YYYY-MM").label("period")
     query = (
         sa.select(
             period,
-            Step.user_id,
-            Batch.kind,
-            Step.model,
-            sa.func.sum(Step.cost),
-            sa.func.count().filter(Step.status == DONE),
-            sa.func.count().filter(Step.status == FAILED),
+            paid.c.user_id,
+            paid.c.kind,
+            paid.c.model,
+            sa.func.sum(paid.c.cost),
+            sa.func.count().filter(paid.c.status == DONE),
+            sa.func.count().filter(paid.c.status == FAILED),
         )
-        .join(Batch, Batch.id == Step.batch_id)
-        .where(Step.status.in_((DONE, FAILED)), Step.finished_at.is_not(None), *in_days(first_day, last_day))
-        .group_by(sa.text("period"), Step.user_id, Batch.kind, Step.model)
+        .select_from(paid)
+        .group_by(sa.text("period"), paid.c.user_id, paid.c.kind, paid.c.model)
     )
     if kind:
-        query = query.where(Batch.kind == kind)
+        query = query.where(paid.c.kind == kind)
     if user is not None:
-        query = query.where(Step.user_id == user)
+        query = query.where(paid.c.user_id == user)
 
     total, periods, people, kinds, models = _Sums(), _Sums(), _Sums(), _Sums(), _Sums()
     total.add("total", 0, 0, 0)

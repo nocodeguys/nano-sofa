@@ -89,7 +89,7 @@ def _begin(step_id: str, run_no: int) -> tuple[str, dict[str, Any], list[SendFil
         step.status, step.started_at = RUNNING, now()
         step.starts += 1
         batches.touch(session, batch)
-        version = catalogue.get(session, batch.catalogue_version_id)
+        version = catalogue.get(session, step.catalogue_version_id or batch.catalogue_version_id)
         return step.action, dict(step.fields), files, catalogue.load(version)
 
 

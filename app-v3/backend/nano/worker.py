@@ -19,8 +19,9 @@ from nano.models import AppState, now
 from nano.settings import get_settings
 
 log = logging.getLogger("nano.worker")
-# A render may take up to 5 minutes; Docker must be told to wait longer than this.
-STOP_WAIT_S = 330
+# How long a stopping worker waits for renders that are already paid for: a film may
+# take 10 minutes. Docker must be told to wait longer than this (DEPLOY.md: 660 s).
+STOP_WAIT_S = 630
 
 
 def heartbeat() -> None:

@@ -6,7 +6,7 @@ import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
 from nano import storage
-from nano.models import Batch, Item, Step, StoredFile, Upload
+from nano.models import DONE, FAILED, Batch, Item, PastCost, Step, StoredFile, Upload
 from nano.settings import get_settings
 
 
@@ -46,6 +46,14 @@ def _delete_uploads(session: Session, upload_ids: set[str]) -> None:
         session.delete(upload)
 
 
+def _keep_costs(session: Session, kind: str, steps: list[Step]) -> None:
+    session.add_all(
+        PastCost(finished_at=s.finished_at, user_id=s.user_id, kind=kind, model=s.model, status=s.status, cost=s.cost)
+        for s in steps
+        if s.finished_at and s.status in (DONE, FAILED)
+    )
+
+
 def _uploads_of(item: Item) -> set[str]:
     used = {f["upload"] for s in item.steps for f in s.files if f.get("upload")}
     return used | ({item.upload_id} if item.upload_id else set())
@@ -53,6 +61,7 @@ def _uploads_of(item: Item) -> set[str]:
 
 def delete_item(session: Session, item: Item) -> None:
     uploads = _uploads_of(item)
+    _keep_costs(session, item.batch.kind, item.steps)
     _delete_step_files(session, [s.id for s in item.steps])
     session.delete(item)
     _delete_uploads(session, uploads)
@@ -60,6 +69,7 @@ def delete_item(session: Session, item: Item) -> None:
 
 def delete_batch(session: Session, batch: Batch) -> None:
     uploads = set().union(*(_uploads_of(i) for i in batch.items)) if batch.items else set()
+    _keep_costs(session, batch.kind, [s for i in batch.items for s in i.steps])
     _delete_step_files(session, [s.id for i in batch.items for s in i.steps])
     session.delete(batch)
     _delete_uploads(session, uploads)

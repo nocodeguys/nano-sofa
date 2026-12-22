@@ -71,7 +71,7 @@ tests/       server tests on a real Postgres; frontend/e2e = browser tests on th
 - **A page**: a folder in `frontend/src/pages` + one line in `app/pages.ts` + a browser test.
 - **Page styles**: a css file in the page folder, every rule under one class of that page
   (`.catalogue …`): styles stay loaded after leaving the page.
-- **A database change**: edit `models.py`, then `cd backend && alembic revision --autogenerate -m "what"`; read the file it wrote.
+- **A database change**: edit `models.py`, then `scripts/new-migration.sh "what changed"`; read the file it wrote.
 - **A model or its price**: `../app-v2/models.json`. A fabric, colour, backdrop or scene: the Katalog page, no code.
 
 Texts on the screen are Polish, prompts and code English. Files stay under 400 lines

@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     # Renders at the same time: batches, and single renders next to them.
     batch_concurrency: int = 3
     single_concurrency: int = 2
+    video_concurrency: int = 2
     max_attempts: int = 3
     retry_wait_s: float = 10.0
     max_batch_photos: int = 200
