@@ -19,7 +19,7 @@ First time: `python3.12 -m venv .venv && . .venv/bin/activate && pip install -r 
 Tests need PostgreSQL 16 or Docker; `scripts/test-db.sh` starts it by itself.
 
 `FAKE_AI=1` (default of `./dev` and of every test) draws pictures instead of
-calling Google. Put `[[fail:RATE_LIMIT]]` or `[[fail-once:RATE_LIMIT]]` in any text field
+calling Google. Put `[[fail:RATE_LIMITED]]` or `[[fail-once:RATE_LIMITED]]` in any text field
 or file name to see how the app handles that error.
 
 ## How a photo is made
