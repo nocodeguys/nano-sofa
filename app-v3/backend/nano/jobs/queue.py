@@ -87,7 +87,9 @@ def start_worker(run_step: Callable[[str, int], None], every: list[tuple[str, st
 
     @DBOS.workflow(name=_WORKFLOW, max_recovery_attempts=20)
     def workflow(step_id: str, run_no: int) -> None:
-        run_step(step_id, run_no)
+        # As a step of the workflow: the library allows only steps to queue more work,
+        # and a failed render queues its next attempt.
+        DBOS.run_step({"name": _WORKFLOW}, run_step, step_id, run_no)
 
     chores: list[tuple[str, str, Any]] = []
     for name, cron, function in every:
@@ -108,7 +110,7 @@ def _chore(name: str, function: Callable[[], None]) -> Any:
         if not busy.acquire(blocking=False):
             return
         try:
-            function()
+            DBOS.run_step({"name": name}, function)  # a step, because the repair queues lost work again
         except Exception:
             log.exception("chore %s failed", name)
         finally:
