@@ -2,7 +2,15 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
 import pytest
+
+BACKEND = Path(__file__).resolve().parents[1] / "backend"
 
 LATER = {"action": "studio.variant", "from_first": "source_image"}
 
@@ -103,3 +111,21 @@ def test_finished_pictures_are_listed_one_by_one(client, upload, run_jobs):
     assert sorted(p["params"]["color"] for p in mine) == ["cream", "graphite", "greige"]
     assert all("order" not in p["params"] and p["source"].endswith(".png") for p in mine)
     assert client.get("/api/pictures", params={"kind": "nothing"}).json() == []
+
+
+def test_a_real_worker_orders_the_next_colours_and_repeats_a_busy_model(client, upload, environment, tmp_path):
+    """`run_jobs` has no queue library around it; this one has: orders from inside a job must work there too."""
+    batch = colour_set(client, upload(), later=("cream", "[[fail-once:RATE_LIMITED]]")).json()
+    env = {**os.environ, **environment, "RETRY_WAIT_S": "1"}
+    with (tmp_path / "worker.log").open("w") as log:
+        worker = subprocess.Popen([sys.executable, "-m", "nano.worker"], cwd=BACKEND, env=env, stdout=log, stderr=log)
+        try:
+            end = time.monotonic() + 40
+            while batch["step_counts"] != {"done": 3} and time.monotonic() < end:
+                time.sleep(0.2)
+                batch = client.get(f"/api/batches/{batch['id']}").json()
+        finally:
+            worker.terminate()
+            worker.wait(20)
+    assert batch["step_counts"] == {"done": 3}, (tmp_path / "worker.log").read_text()[-2000:]
+    assert [s["attempts"] for s in current(batch)] == [1, 1, 2]

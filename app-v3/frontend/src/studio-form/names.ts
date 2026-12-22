@@ -21,6 +21,7 @@ export interface Note {
   /** Seria: which source photo, and its picture when it is an earlier render */
   source?: number;
   sourceUrl?: string;
+  /** the set of frames: the name of this one */
   frame?: string;
 }
 

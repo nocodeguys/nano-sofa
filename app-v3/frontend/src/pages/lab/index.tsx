@@ -1,3 +1,5 @@
+import { StudioPage } from "@/studio-form/StudioPage";
+
 export default function Page() {
-  return <div className="center-note">Ta strona jest w budowie.</div>;
+  return <StudioPage page="lab" />;
 }
