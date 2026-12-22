@@ -60,7 +60,7 @@ function Frame({ page, user }: { page: PageInfo; user: User }) {
   return (
     <div className="app-frame">
       <Topbar active={page} user={user} />
-      <ErrorBoundary key={pathname}>
+      <ErrorBoundary address={pathname}>
         <Suspense fallback={<Spinner page />}>
           {page.adminOnly && user.role !== "admin" ? (
             <div className="center-note">Ta strona jest tylko dla administratorów.</div>
