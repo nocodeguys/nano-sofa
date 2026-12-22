@@ -24,6 +24,7 @@ Python 3.12, FastAPI + uvicorn, google-genai, Pillow, numpy, httpx · React 18 +
 
 ## Gotchas
 - No `GEMINI_API_KEY` env var by design: users paste keys in the browser; keys travel as a form field per request. Same for OpenRouter/OpenAI keys.
+- `SITE_PASSWORD` (empty = off) puts one shared password in front of everything except `/healthz` and `/login` (`studio/site_login.py`). It is a middleware, so new routes are closed by default; `tests/test_site_login.py` walks every route.
 - `/admin` needs `ADMIN_TOKEN` in Docker (loopback-only without it). `CATALOG_GIT_TOKEN/REPO/BRANCH/AUTHOR` (see `.env.example`) make every catalogue save a git commit → CI rebuild → Watchtower rollout.
 - Deploy is push-to-`main` only: CI runs tests, builds the image, Watchtower on user machines pulls it within ~5 min. Tags `v*.*.*` also produce a Release zip. Nothing is deployed any other way.
 - When `OUTPUTS_DIR` is set (Docker), the catalogue lives in `outputs/catalog/` and is reseeded from the image when `NANO_SOFA_BUILD_SHA` changes unless `pending-push.json` exists. Locally the checked-in files are edited directly — commit them.

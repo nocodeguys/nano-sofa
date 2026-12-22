@@ -37,6 +37,7 @@ async function adminFetch(url, options = {}) {
   if (token) headers.set("X-Admin-Token", token);
   const response = await fetch(url, { cache: "no-store", ...options, headers });
   const body = await response.json().catch(() => ({}));
+  if (body.error_code === "LOGIN_REQUIRED") throw new Error(body.error);  // the site login, not the token
   if (response.status === 401 || response.status === 403) throw new AuthError(response.status, body.detail || "Brak dostępu.");
   if (!response.ok) throw new Error(body.detail || body.error || `Błąd serwera (${response.status})`);
   return body;

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Nano Sofa — logowanie</title>
+  <!-- Self-contained on purpose: nothing under /assets loads before login. Colours are from styles-v2.css. -->
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #F4F1EA; color: #1A1B19; font: 14px/1.5 'Geist Sans', ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    main { width: 100%; max-width: 360px; padding: 30px 28px 28px; background: #FBFAF6; border: 1px solid #E2DDD0; border-radius: 18px; box-shadow: 0 6px 24px -12px rgba(20, 22, 18, .18), 0 2px 6px rgba(20, 22, 18, .04); }
+    .logo { margin-bottom: 26px; font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+    .logo svg { display: block; height: 20px; width: auto; }
+    label { display: block; margin-bottom: 7px; color: #3A3B37; font-size: 13px; }
+    input[type="password"] { width: 100%; padding: 11px 12px; border: 1px solid #D2CCBC; border-radius: 9px; background: #fffefb; color: inherit; font: inherit; font-size: 16px; }
+    input[type="password"]:focus-visible, button:focus-visible { outline: 2px solid #5C7A56; outline-offset: 2px; }
+    button { width: 100%; margin-top: 14px; padding: 11px 16px; border: 0; border-radius: 999px; background: #1A1B19; color: #FBFAF6; font: inherit; font-weight: 500; cursor: pointer; }
+    button:hover { background: #3A3B37; }
+    .error { margin: 10px 0 0; color: #9a5141; font-size: 13px; }
+    .error:empty { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="logo">{{logo}}</div>
+    <form method="post" action="/login">
+      <input type="hidden" name="next" value="{{next}}">
+      <label for="password">Hasło do studia</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required autofocus aria-describedby="error">
+      <p class="error" id="error" role="alert">{{error}}</p>
+      <button type="submit">Zaloguj</button>
+    </form>
+  </main>
+</body>
+</html>

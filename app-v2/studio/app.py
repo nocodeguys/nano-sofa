@@ -11,11 +11,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from studio.paths import _DIST_DIR
-from studio import meli, meli_scene, retusz, routes_admin, routes_generate, routes_pages, routes_video
+from studio import meli, meli_scene, retusz, routes_admin, routes_generate, routes_pages, routes_video, site_login
 
 app = FastAPI(title="Nano Sofa Studio v2")
+app.add_middleware(site_login.SiteLoginMiddleware)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
+app.include_router(site_login.router)
 app.include_router(routes_pages.router)
 app.include_router(routes_generate.router)
 app.include_router(routes_video.router)

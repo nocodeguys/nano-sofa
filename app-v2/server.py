@@ -10,6 +10,7 @@ The implementation lives in the studio/ package next to this file:
   studio/routes_pages.py     pages / config / docs / outputs / history
   studio/routes_generate.py  image render endpoints
   studio/routes_video.py     video (Veo) endpoints
+  studio/site_login.py       shared site password (SITE_PASSWORD), off by default
   studio/app.py              FastAPI app assembly (static mount LAST)
 
 Serves the built Vite frontend from ./frontend/dist and exposes:
@@ -26,6 +27,7 @@ Environment variables:
   HOST          listen host (default 0.0.0.0)
   OUTPUTS_DIR   where generated images and uploads live (default <repo>/outputs)
                 Mount this as a volume in Docker to persist renders.
+  SITE_PASSWORD one shared password for the whole site (default: none)
 
 Run with:
     cd <repo-root> && python app-v2/server.py
@@ -47,6 +49,7 @@ if str(_THIS) not in sys.path:
 
 from studio.app import app  # noqa: E402,F401
 from studio.paths import _OUTPUT_DIR, logger  # noqa: E402
+from studio.site_login import log_status as log_login_status  # noqa: E402
 
 # Re-exports for test / back-compat: tests import this module by path and
 # reach these names as attributes (see tests/conftest.py + test_prompt_invariants).
@@ -68,6 +71,7 @@ def main() -> None:
     port = int(os.environ.get("PORT", 7861))
     log_level = os.environ.get("LOG_LEVEL", "info")
     logger.info("Nano Sofa Studio v3 starting on http://%s:%d  (outputs=%s)", host, port, _OUTPUT_DIR)
+    log_login_status()
     uvicorn.run(app, host=host, port=port, log_level=log_level)
 
 

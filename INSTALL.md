@@ -139,6 +139,26 @@ If you ever want to force an update right now instead of waiting for the next
 5-minute poll, just close the launcher window and double-click it again — the
 launcher pulls the latest image before starting.
 
+## Password for the whole site
+
+On your own computer you do not need this. If the app runs on a server that
+people open over the internet, put a password in the `.env` file next to
+`docker-compose.yml`:
+
+```
+SITE_PASSWORD=at-least-12-characters
+```
+
+Use letters, digits and dashes only: Docker Compose treats `$` and `#` specially.
+
+If your server uses its own compose file, also add
+`SITE_PASSWORD: "${SITE_PASSWORD:-}"` to the `environment` part of the
+`nano-sofa` service, then run `docker compose up -d`. Every page, photo and
+API call then asks for the password once per browser. A session lasts 30 days
+from the last visit. Changing the password logs everyone out.
+
+The Katalog panel still asks for its own token.
+
 ## Fabric catalogue (Katalog panel)
 
 The **Katalog** tab edits fabrics, fabric collections and colours, and holds

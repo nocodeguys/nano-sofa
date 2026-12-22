@@ -117,7 +117,7 @@ INSTALL.md               # Non-technical install guide
 | Route | Purpose |
 |---|---|
 | `GET /` | v2 design (current) |
-| `GET /healthz` | Liveness + model catalogue. No external calls. Used by Docker `HEALTHCHECK`. |
+| `GET /healthz` | Liveness + model catalogue. No external calls. Used by Docker `HEALTHCHECK`. Stays open when `SITE_PASSWORD` is set. |
 | `GET /api/config` | Model enum + per-model constraints (driven by `prompts/schemas/sofa.json`) |
 | `POST /api/generate` | Run one generation. Form fields: `api_key`, `kind`, `color`, `mat`, `size`, `legs`, `cam`, `lens`, `tod`, `shadow`, `env`, `model`, `aspect`, `res`, `seed`, `base_image` |
 | `GET /api/outputs/<file>` | Serve a generated PNG |

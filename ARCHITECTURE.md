@@ -33,6 +33,10 @@ Outputs: PNG/JPG → outputs/  (volume-mounted in Docker; EXIF-stamped "Nano Sof
 
 - **API keys are per-user, browser-side.** Stored in `localStorage`, sent with
   each request. The server never holds a `GEMINI_API_KEY`.
+- **Site login is one middleware.** `SITE_PASSWORD` (empty = off, the default
+  for local installs) closes every route except `/healthz` and `/login`
+  (`studio/site_login.py`). The session is a signed cookie; the server stores
+  nothing. `ADMIN_TOKEN` is separate and still guards the catalogue.
 - The split is deliberate: `server.py` owns HTTP + translating UI ids into
   English prompt fragments; `app/core/generator.py` owns the model call
   (prompt text assembly, reference-image collection, retries, error taxonomy).

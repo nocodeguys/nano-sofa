@@ -33,7 +33,7 @@ const MAX_PHOTOS = 40;   // /api/outputs/zip packs at most 50 files
 const PARALLEL = 3;      // requests in flight at once
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 // These fail the same way for every photo — stop instead of repeating them.
-const FATAL = new Set(["AUTH_INVALID_KEY", "BILLING_REQUIRED", "CREDITS_DEPLETED", "MISSING_API_KEY", "UNKNOWN_MODEL", "BAD_BACKGROUND", "BAD_PLACE", "BAD_ITEM_IMAGE"]);
+const FATAL = new Set(["LOGIN_REQUIRED", "AUTH_INVALID_KEY", "BILLING_REQUIRED", "CREDITS_DEPLETED", "MISSING_API_KEY", "UNKNOWN_MODEL", "BAD_BACKGROUND", "BAD_PLACE", "BAD_ITEM_IMAGE"]);
 const VIEWS = [
   { id: "photo", label: "oryginał" },
   { id: "mask", label: "maska" },

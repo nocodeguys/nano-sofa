@@ -25,12 +25,14 @@ services:
       # GEMINI_API_KEY is intentionally absent — each user supplies their own
       # key through the browser UI. It is never stored in the container.
       #
-      # Katalog panel. Values come from a .env file next to this compose file
+      # Values below come from a .env file next to this compose file
       # (see .env.example); nothing here is baked into the image.
+      #   SITE_PASSWORD      shared password for the whole site; empty = no login
       #   ADMIN_TOKEN        required to open /admin in Docker (any long secret)
       #   CATALOG_GIT_TOKEN  fine-grained GitHub PAT (Contents: write, one repo);
       #                      when set, every catalogue save is committed to the
       #                      repo and CI rebuilds the image for all instances
+      SITE_PASSWORD: "${SITE_PASSWORD:-}"
       ADMIN_TOKEN: "${ADMIN_TOKEN:-}"
       CATALOG_GIT_TOKEN: "${CATALOG_GIT_TOKEN:-}"
       CATALOG_GIT_REPO: "${CATALOG_GIT_REPO:-nocodeguys/nano-sofa}"
