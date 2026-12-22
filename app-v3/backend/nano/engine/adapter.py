@@ -29,6 +29,7 @@ from nano.settings import REPO_ROOT, get_settings
 from nano.storage import make_folders
 
 log = logging.getLogger("nano.engine")
+logging.getLogger("httpx").setLevel("WARNING")  # it logs whole addresses, and one of them carries the Google key
 
 _CATALOGUE_TABLES = (
     "CATALOG",
