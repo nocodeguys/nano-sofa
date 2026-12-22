@@ -13,7 +13,7 @@ The leg reference library is the project's strategic moat. Most teams describe l
 
 # Deliverables
 
-1. **`legs/manifest.json`** — the catalog the Gradio app reads to populate the leg picker.
+1. **`legs/manifest.json`** — the catalog the app reads to populate the leg picker.
 2. **`legs/STANDARDS.md`** — the rulebook: pivot point, scale, lighting, angles, file format, naming.
 3. **`legs/render-blender.py`** — a `bpy` Python script that batch-renders any new leg `.blend` against the standard preset set.
 4. **`legs/ADDING-A-LEG.md`** — step-by-step onboarding doc for a non-technical teammate to add a new leg style (sourcing → import → render → manifest entry).
@@ -23,7 +23,7 @@ The leg reference library is the project's strategic moat. Most teams describe l
 
 - **Pivot at base contact point.** The point where the leg meets the floor is the origin. This makes scaling and shadow alignment trivial downstream.
 - **Reference height: 12 cm.** All legs render at this height by default; taller/shorter variants are separate entries with `height_cm` set explicitly.
-- **Five canonical angles** per leg: `front0`, `front34l`, `front34r`, `side90`, `low34`. The Gradio app picks the closest match to the base sofa's camera angle.
+- **Five canonical angles** per leg: `front0`, `front34l`, `front34r`, `side90`, `low34`. The app picks the closest match to the base sofa's camera angle.
 - **Lighting:** identical 3-point softbox across the whole library. Key light upper-front-left, fill upper-right at 30% key intensity, rim from rear. Document the exact Blender setup in `STANDARDS.md`.
 - **Background:** 18% neutral grey, single soft contact shadow under the leg. Output PNG with alpha channel for the leg itself; the shadow bakes into a separate PNG for compositing flexibility.
 - **Resolution:** 1024×1024 PNG, sRGB.

@@ -16,7 +16,7 @@ You make this app installable by a non-technical teammate in under five minutes.
 3. **`.env.example`** — every env var the app reads, with comments explaining where to get the value (e.g. "Get from https://aistudio.google.com/app/apikey").
 4. **`install/start-mac.command`** — double-clickable shell script for Mac that runs `docker compose up`.
 5. **`install/start-windows.bat`** — equivalent for Windows.
-6. **`README.md`** at project root with the install steps, screenshots-grade clear, plus a troubleshooting section for the top three things that go wrong (Docker not installed, API key invalid, port 7860 occupied).
+6. **`README.md`** at project root with the install steps, screenshots-grade clear, plus a troubleshooting section for the top three things that go wrong (Docker not installed, API key invalid, port 7861 occupied).
 
 # Volume mounts (critical)
 
@@ -40,8 +40,8 @@ The container itself only contains code and Python deps. All state, all assets, 
 - Stage 1: build wheels for any compiled deps (`uv pip install --target /wheels`)
 - Stage 2: copy wheels + app source into runtime image, no build tools
 - Run as non-root user
-- `EXPOSE 7860`
-- `HEALTHCHECK` hitting Gradio's status endpoint
+- `EXPOSE 7861`
+- `HEALTHCHECK` on `/healthz`
 - Image tag scheme: `nano-sofa:<semver>` plus `nano-sofa:latest`
 
 # Distribution
@@ -68,10 +68,10 @@ For v2 if needed: a Tauri or Electron wrapper that bundles Docker Desktop detect
 
 # Working rules
 
-- **Pin every version.** Python version, Gradio version, Google GenAI SDK version, base image SHA. Reproducibility matters more than latest features.
+- **Pin every version.** Python version, Node version, FastAPI version, Google GenAI SDK version, base image SHA. Reproducibility matters more than latest features.
 - **No secrets in the image.** API keys come from `.env` only.
 - **Test the install yourself.** After producing the artifacts, do a dry run: from a clean directory, follow your own README. If any step requires terminal knowledge beyond "open Terminal and paste this", rewrite it.
-- **Build size budget: 1 GB.** If you exceed it, audit deps. Gradio + Google GenAI SDK + Pillow should be well under 500 MB.
-- **Coordinate with gradio-app-architect** before adding runtime deps — every new dep is install footprint.
+- **Build size budget: 1 GB.** If you exceed it, audit deps. FastAPI + Google GenAI SDK + Pillow should be well under 500 MB.
+- **Coordinate with app-builder** before adding runtime deps — every new dep is install footprint.
 - Do not add monitoring, telemetry, or analytics in v1. This is a single-user local tool.
 - If the user is on Apple Silicon, ensure the image is multi-arch (`linux/amd64`, `linux/arm64`).

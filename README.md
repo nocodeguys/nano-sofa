@@ -134,7 +134,7 @@ Each agent under `.claude/agents/` owns one concern:
 - `nano-banana-researcher` → `docs/research/nano-banana-state.md`
 - `furniture-prompt-architect` → `prompts/schemas/*.json`
 - `leg-pipeline-designer` → `legs/render-blender.py`, leg manifests
-- `gradio-app-architect` → historical name; owns the app shell, now FastAPI + React in `app-v2/`
+- `app-builder` → the apps: `app-v3/` (new) and `app-v2/` (live site)
 - `docker-packager` → `Dockerfile`, `docker-compose.yml`, `install/`, `INSTALL.md`
 
 They share state through files, not chat. The JSON schemas are the contract — the prompt architect's output is what the UI reads at runtime. A non-technical teammate can edit a schema (add a model, change a constraint) without touching code; the change takes effect on the next server restart.

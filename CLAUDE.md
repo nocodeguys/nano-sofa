@@ -2,6 +2,10 @@
 
 **What this is:** Nano Sofa Studio — FastAPI + React app generating furniture product photos/videos with Gemini (Nano Banana / Veo) and OpenRouter/OpenAI image models; shipped as a self-updating Docker image. See `ARCHITECTURE.md` (invariants, generation flow) and `app-v2/README.md` (pages, catalogue admin) before changing prompts, catalogue data or deploy.
 
+## Two apps in this repo
+- `app-v2/` + `app/` = the **live site** (sofa.testonix.pl). Everything below is about it. A push to `main` rebuilds and restarts it.
+- `app-v3/` = the **new app** (accounts, batches that survive a restart, live catalogue), deployed on its own with Coolify. It uses the picture engine of the old app without changing it. New work goes there: read `app-v3/README.md`, finish with `app-v3/check`.
+
 ## Stack
 Python 3.12, FastAPI + uvicorn, google-genai, Pillow, numpy, httpx · React 18 + Vite 6 (Node 22) · pytest · Docker multi-arch → GHCR → Watchtower. UI copy is Polish; prompts are English.
 
