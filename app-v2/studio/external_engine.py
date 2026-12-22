@@ -138,7 +138,9 @@ def persist_external_render(
     }
     for key, value in meta.items():
         pnginfo.add_text(key, str(value))
-    image.save(output_path, format="PNG", optimize=True, pnginfo=pnginfo)
+    # Not optimize=True: that costs 6-11 s per 2K picture (37 s at 5K) for a file
+    # a few per cent smaller. Lossless either way.
+    image.save(output_path, format="PNG", compress_level=3, pnginfo=pnginfo)
 
     try:
         record_generation(GenerationRecord(

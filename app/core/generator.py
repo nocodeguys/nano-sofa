@@ -961,9 +961,10 @@ def generate(req: GenerationRequest) -> GenerationResult:
         output_path = _OUTPUTS_DIR / filename
         # This PNG is the lossless canonical master: it is what gets reused as a
         # pixel-lock reference for variant/photoshoot batches, so it must stay
-        # lossless. optimize=True is a free, lossless size reduction. The
-        # user-facing download (JPG/WebP) is derived from this master by the
-        # server layer — never the other way round.
+        # lossless. Not optimize=True: that costs 6-11 s per 2K picture (37 s at
+        # 5K) for a file a few per cent smaller. The user-facing download
+        # (JPG/WebP) is derived from this master by the server layer — never the
+        # other way round.
         #
         # Embed identity metadata as PNG tEXt chunks: the full generation_id +
         # variant attributes travel WITH the file, so it can be traced and
@@ -972,7 +973,7 @@ def generate(req: GenerationRequest) -> GenerationResult:
         _pnginfo = PngImagePlugin.PngInfo()
         for _meta_k, _meta_v in _png_text_metadata(req, generation_id, ts).items():
             _pnginfo.add_text(_meta_k, _meta_v)
-        output_image.save(str(output_path), format="PNG", optimize=True, pnginfo=_pnginfo)
+        output_image.save(str(output_path), format="PNG", compress_level=3, pnginfo=_pnginfo)
         status = "success"
         actual_cost = cost_est.total_low  # use conservative (low) estimate as actual
 

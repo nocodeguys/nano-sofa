@@ -184,6 +184,17 @@ def test_bad_place_is_refused(client, nb3, place):
     assert r.status_code == 400 and r.json()["error_code"] == "BAD_PLACE" and nb3["bodies"] == []
 
 
+def test_renders_are_not_saved_with_the_slow_png_search(client, nb3, monkeypatch):
+    """optimize=True added 6-11 s to every photo."""
+    saved = []
+    save = Image.Image.save
+    monkeypatch.setattr(Image.Image, "save", lambda self, fp, format=None, **kw: (
+        saved.append((str(fp), kw)), save(self, fp, format, **kw))[1])
+    body = _background(client, nb3, place="0.4,0.5,0.8").json()
+    master = [kw for name, kw in saved if name.endswith(body["image_ref"])]
+    assert master and not any(kw.get("optimize") for kw in master)
+
+
 def test_reframed_answer_is_flagged(client, nb3):
     nb3["reply"] = Image.new("RGB", (1024, 1024), NEW)
     r = _post(client, "fill", {"mask": _box_mask(400, 300, BED)}, items="mattress")
