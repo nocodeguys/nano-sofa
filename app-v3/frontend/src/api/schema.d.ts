@@ -622,6 +622,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/colour-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Colour Set
+         * @description Render the first colour now and the others from its picture, also with the page closed.
+         */
+        post: operations["create_colour_set"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Pictures
+         * @description Finished pictures of all batches, newest first.
+         */
+        get: operations["list_pictures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -1132,6 +1172,25 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** ColourSetIn */
+        ColourSetIn: {
+            /** Kind */
+            kind: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /** Settings */
+            settings?: {
+                [key: string]: unknown;
+            };
+            first: components["schemas"]["JobItemIn"];
+            /** Others */
+            others: components["schemas"]["NextColourIn"][];
+            /** Client Token */
+            client_token?: string | null;
+        };
         /** CostLine */
         CostLine: {
             /**
@@ -1411,6 +1470,44 @@ export interface components {
              */
             title: string;
         };
+        /** NextColourIn */
+        NextColourIn: {
+            /** Action */
+            action: string;
+            /** Fields */
+            fields?: {
+                [key: string]: string;
+            };
+            /** Files */
+            files?: components["schemas"]["FileRef"][];
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Upload Id
+             * @description the photo to show beside the result
+             */
+            upload_id?: string | null;
+            /**
+             * Params
+             * @description free notes of the page, returned as they are
+             */
+            params?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Key
+             * @default render
+             */
+            key: string;
+            /**
+             * From First
+             * @description the form field that gets the picture of the first colour
+             */
+            from_first: string;
+        };
         /** PasswordIn */
         PasswordIn: {
             /** Current */
@@ -1429,33 +1526,6 @@ export interface components {
         PhotosIn: {
             /** Upload Ids */
             upload_ids: string[];
-        };
-        /** PictureOut */
-        PictureOut: {
-            /** Url */
-            url: string;
-            /**
-             * Type
-             * @enum {string}
-             */
-            type: "image" | "video" | "mask";
-            /**
-             * Missing
-             * @description the file was cleaned up: show a note, not a broken picture
-             */
-            missing: boolean;
-            /** Generation Id */
-            generation_id: string;
-            /**
-             * Has Trace
-             * @description GET /api/traces/{generation_id} knows the exact prompt
-             */
-            has_trace: boolean;
-            /**
-             * Color
-             * @description which colour of a set; empty for a single picture
-             */
-            color: string;
         };
         /**
          * Problem
@@ -1533,7 +1603,7 @@ export interface components {
             /** Elapsed S */
             elapsed_s: number | null;
             /** Pictures */
-            pictures: components["schemas"]["PictureOut"][];
+            pictures: components["schemas"]["nano__api__history__PictureOut"][];
             /** Error */
             error: string;
             /** Error Code */
@@ -1619,7 +1689,7 @@ export interface components {
             /** Elapsed S */
             elapsed_s: number | null;
             /** Pictures */
-            pictures: components["schemas"]["PictureOut"][];
+            pictures: components["schemas"]["nano__api__history__PictureOut"][];
             /** Error */
             error: string;
             /** Error Code */
@@ -1892,6 +1962,59 @@ export interface components {
              * @default nano-sofa
              */
             name: string;
+        };
+        /** PictureOut */
+        nano__api__history__PictureOut: {
+            /** Url */
+            url: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "image" | "video" | "mask";
+            /**
+             * Missing
+             * @description the file was cleaned up: show a note, not a broken picture
+             */
+            missing: boolean;
+            /** Generation Id */
+            generation_id: string;
+            /**
+             * Has Trace
+             * @description GET /api/traces/{generation_id} knows the exact prompt
+             */
+            has_trace: boolean;
+            /**
+             * Color
+             * @description which colour of a set; empty for a single picture
+             */
+            color: string;
+        };
+        /**
+         * PictureOut
+         * @description One finished render. ``source`` is the file to order further work on.
+         */
+        nano__api__studio__PictureOut: {
+            /** Step Id */
+            step_id: string;
+            /** Item Id */
+            item_id: string;
+            /** Batch Id */
+            batch_id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /** Image Url */
+            image_url: string;
+            /** Source */
+            source: string;
+            /** Finished At */
+            finished_at: string | null;
         };
     };
     responses: never;
@@ -3128,6 +3251,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BatchOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    create_colour_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ColourSetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_pictures: {
+        parameters: {
+            query?: {
+                kind?: string[] | null;
+                mine?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["nano__api__studio__PictureOut"][];
                 };
             };
             /** @description Client Error */

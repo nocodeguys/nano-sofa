@@ -1974,6 +1974,138 @@
     }
    }
   },
+  "/api/colour-sets": {
+   "post": {
+    "tags": [
+     "studio"
+    ],
+    "summary": "Create Colour Set",
+    "description": "Render the first colour now and the others from its picture, also with the page closed.",
+    "operationId": "create_colour_set",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ColourSetIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Client Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/pictures": {
+   "get": {
+    "tags": [
+     "studio"
+    ],
+    "summary": "List Pictures",
+    "description": "Finished pictures of all batches, newest first.",
+    "operationId": "list_pictures",
+    "parameters": [
+     {
+      "name": "kind",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Kind"
+      }
+     },
+     {
+      "name": "mine",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Mine"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 60,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/nano__api__studio__PictureOut"
+         },
+         "title": "Response List Pictures Api Pictures Get"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
   "/healthz": {
    "get": {
     "tags": [
@@ -3225,6 +3357,56 @@
     ],
     "title": "ColourCode"
    },
+   "ColourSetIn": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "maxLength": 24,
+      "title": "Kind"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title",
+      "default": ""
+     },
+     "settings": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Settings"
+     },
+     "first": {
+      "$ref": "#/components/schemas/JobItemIn"
+     },
+     "others": {
+      "items": {
+       "$ref": "#/components/schemas/NextColourIn"
+      },
+      "type": "array",
+      "maxItems": 7,
+      "minItems": 1,
+      "title": "Others"
+     },
+     "client_token": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Token"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "first",
+     "others"
+    ],
+    "title": "ColourSetIn"
+   },
    "CostLine": {
     "properties": {
      "key": {
@@ -3932,6 +4114,68 @@
     ],
     "title": "NewMeliBatch"
    },
+   "NextColourIn": {
+    "properties": {
+     "action": {
+      "type": "string",
+      "title": "Action"
+     },
+     "fields": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Fields"
+     },
+     "files": {
+      "items": {
+       "$ref": "#/components/schemas/FileRef"
+      },
+      "type": "array",
+      "title": "Files"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name",
+      "default": ""
+     },
+     "upload_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Upload Id",
+      "description": "the photo to show beside the result"
+     },
+     "params": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Params",
+      "description": "free notes of the page, returned as they are"
+     },
+     "key": {
+      "type": "string",
+      "title": "Key",
+      "default": "render"
+     },
+     "from_first": {
+      "type": "string",
+      "maxLength": 40,
+      "title": "From First",
+      "description": "the form field that gets the picture of the first colour"
+     }
+    },
+    "type": "object",
+    "required": [
+     "action",
+     "from_first"
+    ],
+    "title": "NextColourIn"
+   },
    "PasswordIn": {
     "properties": {
      "current": {
@@ -3984,52 +4228,6 @@
      "upload_ids"
     ],
     "title": "PhotosIn"
-   },
-   "PictureOut": {
-    "properties": {
-     "url": {
-      "type": "string",
-      "title": "Url"
-     },
-     "type": {
-      "type": "string",
-      "enum": [
-       "image",
-       "video",
-       "mask"
-      ],
-      "title": "Type"
-     },
-     "missing": {
-      "type": "boolean",
-      "title": "Missing",
-      "description": "the file was cleaned up: show a note, not a broken picture"
-     },
-     "generation_id": {
-      "type": "string",
-      "title": "Generation Id"
-     },
-     "has_trace": {
-      "type": "boolean",
-      "title": "Has Trace",
-      "description": "GET /api/traces/{generation_id} knows the exact prompt"
-     },
-     "color": {
-      "type": "string",
-      "title": "Color",
-      "description": "which colour of a set; empty for a single picture"
-     }
-    },
-    "type": "object",
-    "required": [
-     "url",
-     "type",
-     "missing",
-     "generation_id",
-     "has_trace",
-     "color"
-    ],
-    "title": "PictureOut"
    },
    "Problem": {
     "properties": {
@@ -4176,7 +4374,7 @@
      },
      "pictures": {
       "items": {
-       "$ref": "#/components/schemas/PictureOut"
+       "$ref": "#/components/schemas/nano__api__history__PictureOut"
       },
       "type": "array",
       "title": "Pictures"
@@ -4382,7 +4580,7 @@
      },
      "pictures": {
       "items": {
-       "$ref": "#/components/schemas/PictureOut"
+       "$ref": "#/components/schemas/nano__api__history__PictureOut"
       },
       "type": "array",
       "title": "Pictures"
@@ -5074,6 +5272,115 @@
      "files"
     ],
     "title": "ZipIn"
+   },
+   "nano__api__history__PictureOut": {
+    "properties": {
+     "url": {
+      "type": "string",
+      "title": "Url"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "image",
+       "video",
+       "mask"
+      ],
+      "title": "Type"
+     },
+     "missing": {
+      "type": "boolean",
+      "title": "Missing",
+      "description": "the file was cleaned up: show a note, not a broken picture"
+     },
+     "generation_id": {
+      "type": "string",
+      "title": "Generation Id"
+     },
+     "has_trace": {
+      "type": "boolean",
+      "title": "Has Trace",
+      "description": "GET /api/traces/{generation_id} knows the exact prompt"
+     },
+     "color": {
+      "type": "string",
+      "title": "Color",
+      "description": "which colour of a set; empty for a single picture"
+     }
+    },
+    "type": "object",
+    "required": [
+     "url",
+     "type",
+     "missing",
+     "generation_id",
+     "has_trace",
+     "color"
+    ],
+    "title": "PictureOut"
+   },
+   "nano__api__studio__PictureOut": {
+    "properties": {
+     "step_id": {
+      "type": "string",
+      "title": "Step Id"
+     },
+     "item_id": {
+      "type": "string",
+      "title": "Item Id"
+     },
+     "batch_id": {
+      "type": "string",
+      "title": "Batch Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "params": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Params"
+     },
+     "image_url": {
+      "type": "string",
+      "title": "Image Url"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "step_id",
+     "item_id",
+     "batch_id",
+     "kind",
+     "name",
+     "params",
+     "image_url",
+     "source",
+     "finished_at"
+    ],
+    "title": "PictureOut",
+    "description": "One finished render. ``source`` is the file to order further work on."
    }
   }
  }

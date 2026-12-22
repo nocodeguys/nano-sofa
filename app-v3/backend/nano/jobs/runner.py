@@ -16,7 +16,7 @@ from typing import Any
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
-from nano import batches, catalogue, storage
+from nano import batches, catalogue, kinds, storage
 from nano.db import get_engine, session_scope
 from nano.engine.actions import FATAL_CODES
 from nano.engine.adapter import Answer, SendFile
@@ -128,6 +128,11 @@ def _finish(step_id: str, run_no: int, answer: Answer) -> None:
         step.model = str(data.get("model") or step.model)
         step.error_code = step.error = step.error_detail = ""
         record_files(session, step)
+        try:
+            with session.begin_nested():
+                kinds.after_step(session, batch, step)
+        except Exception:  # the finished (and paid) render is kept whatever happens next
+            log.exception("could not order what follows step %s", step_id)
         batches.touch(session, batch)
 
 

@@ -22,7 +22,7 @@ from typing import Any
 import httpx
 from fastapi import FastAPI
 
-from nano.engine import snapshot
+from nano.engine import next_colour, snapshot
 from nano.engine.actions import ACTIONS, KEY_FIELDS, MESSAGES, READ_PATHS
 from nano.engine.proxies import PathProxy, TableProxy
 from nano.settings import REPO_ROOT, get_settings
@@ -106,6 +106,9 @@ class Engine:
                 return planned
         parts = [(f.field, (f.name or f.path.name, f.path.read_bytes(), f.mime)) for f in files]
         answer = self._send("POST", ACTIONS[action].path, snap, data=form, files=parts)
+        if action == "studio.next-colour" and answer.ok:
+            with snapshot.use(snap):
+                next_colour.finish(answer.data, form, next((f.path for f in files if f.field == "scene_image"), None))
         code = str(answer.data.get("error_code") or "")
         if code in MESSAGES:
             answer.data["error"] = MESSAGES[code]

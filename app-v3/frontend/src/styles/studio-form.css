@@ -1,0 +1,232 @@
+/* What Zdjęcia and Lab add to studio.css. The old page had these as inline styles, and
+   its tiles were <div>s; here they are real buttons, so they lose the browser's look.
+   Only inside .sf-page, and :where() adds no weight, so ".sw.sel" of studio.css still wins. */
+
+.sf-page { display: contents; }
+
+:where(.sf-page) {
+
+/* ---- form ---- */
+.section { scroll-margin-top: 104px; } /* below the sticky strip */
+.sf-plain { border: 0; margin: 0; padding: 0; min-width: 0; }
+.sf-gap { margin-top: 12px; }
+.sf-note { font-size: 11px; line-height: 1.5; color: var(--ink-3); }
+.sf-hint { font-size: 11.5px; color: var(--ink-3); margin-top: 6px; }
+.sf-warn { color: #a33a2e; font-size: 12px; }
+.sf-box { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: var(--bg-2); font-size: 11.5px; line-height: 1.55; color: var(--ink-2); }
+label.field-lbl { display: block; }
+.sw, .mat, .env, .cam, .leg, .type-seg .opt, .size-pill { font-family: inherit; color: var(--ink); text-align: left; }
+.sw { border: 0; background: transparent; min-width: 0; }
+.sw > *, .mat > *, .env > *, .cam > *, .env-name, .env-prop, .cam-name, .cam-prop, .mat-name, .mat-prop, .leg .nm, .type-seg .nm, .type-seg .ds { display: block; }
+.sw-name, .sw-hex { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sw-fill { display: grid; place-items: center; }
+.mat, .env, .cam { padding: 0; min-width: 0; }
+.mat > *, .env > *, .cam > * { width: 100%; }
+.mat, .env, .cam { display: flex; flex-direction: column; justify-content: flex-start; }
+.leg, .cam.frame { text-align: center; }
+.leg .glyph { display: grid; }
+.cam .frame-glyph { display: flex; }
+.size-pill { color: var(--ink-2); }
+.size-pill.sel { color: var(--paper); }
+.sf-three { grid-template-columns: repeat(3, 1fr); }
+.sf-three button.selected .mode-title { padding-right: 24px; }
+.sf-three button { display: flex; flex-direction: column; justify-content: center; }
+.sf-note { margin-top: 8px; }
+.sf-approx { align-self: start; justify-self: end; padding: 2px 5px; font-size: 10px; color: rgba(0, 0, 0, 0.55); }
+.sf-collection { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 12.5px; }
+.sf-collection span { font: 10.5px "Geist Mono", monospace; color: var(--ink-3); }
+.sf-refs {
+  position: absolute; z-index: 1; top: 6px; right: 6px; padding: 2px 6px; border-radius: 999px; font: 9px "Geist Mono", monospace;
+  background: rgba(255, 255, 255, 0.72); color: var(--ink-3);
+}
+.sf-refs.some { background: rgba(26, 27, 25, 0.78); color: #fff; }
+.sf-hex { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.sf-hex input[type="color"] { width: 42px; height: 34px; padding: 0; border: 1px solid var(--line-2); border-radius: 6px; background: none; cursor: pointer; }
+.sf-hex .input { width: 150px; font-family: "Geist Mono", monospace; }
+
+.out-grid input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+/* a tick box that also works from the keyboard */
+.sf-check { position: relative; margin: 0 0 12px; }
+.sf-check input { display: block; position: absolute; opacity: 0; width: 16px; height: 16px; margin: 0; }
+.sf-check input:focus-visible + .box { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sf-lock { display: flex; align-items: flex-start; gap: 9px; margin-top: 12px; font-size: 11.5px; line-height: 1.5; color: var(--ink-2); cursor: pointer; }
+.sf-lock.off { opacity: 0.55; cursor: default; }
+.sf-accent { border: 1px solid var(--line-2); border-radius: 999px; background: transparent; padding: 6px 11px; font-size: 12px; color: var(--ink-2); cursor: pointer; }
+.sf-accent.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.sf-cover {
+  position: absolute; inset: 0; display: grid; place-items: center; width: 100%; padding: 0; border: 0; background: transparent; color: inherit;
+  font-size: 11px; cursor: pointer;
+}
+.sf-plus { display: block; font-size: 20px; }
+.sf-x {
+  position: absolute; z-index: 1; top: 5px; right: 5px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0;
+  border-radius: 50%; background: rgba(26, 27, 25, 0.72); color: #fff; cursor: pointer;
+}
+
+/* ---- foot ---- */
+.form-foot { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.form-foot .foot-actions { flex-wrap: wrap; justify-content: flex-end; }
+.foot-meta.sf-tight { display: block; margin-top: 4px; line-height: 1.5; }
+.section + .presets { margin-top: 12px; }
+.frame-set-note { flex-wrap: wrap; gap: 8px; }
+.sf-keep {
+  display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border: 1px solid var(--line-2); border-radius: 999px; font-size: 11.5px;
+  color: var(--ink-3); cursor: pointer;
+}
+.sf-keep.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+.sf-keep input { margin: 0; accent-color: var(--accent); }
+.gen-fab:disabled, .foot-gen:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---- stage: preview ---- */
+.stage-canvas { min-width: 0; }
+/* usable also while a render covers the canvas (.gen-overlay is 5) */
+.stage-tabs, .sf-rail { z-index: 6; }
+.fabric-caption:has(~ .sf-strip) { display: none; }
+.sf-tab-count { margin-left: 6px; font-size: 10px; opacity: 0.75; }
+.sf-picture { position: absolute; inset: 168px 96px 92px 24px; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.sf-picture.with-strip { bottom: 152px; }
+.sf-picture img { width: 100%; height: 100%; object-fit: contain; }
+.sf-rail { max-height: calc(100% - 200px); overflow-y: auto; padding: 5px; margin: -5px; scrollbar-width: none; }
+.sf-rail .v-thumb { flex: none; padding: 0; }
+.sf-rail img, .sf-strip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sf-strip { position: absolute; z-index: 6; left: 24px; right: 96px; bottom: 84px; display: flex; gap: 6px; justify-content: center; }
+.sf-strip button {
+  position: relative; flex: 0 1 76px; height: 54px; min-width: 0; padding: 0; overflow: hidden; cursor: pointer;
+  border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 8px; background: var(--paper);
+}
+.sf-strip button.active { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.sf-strip .tag {
+  position: absolute; left: 3px; right: 3px; bottom: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 4px;
+  border-radius: 3px; background: rgba(255, 255, 255, 0.86); font: 8.5px "Geist Mono", monospace; color: var(--ink-2);
+}
+.sf-strip [data-status="failed"] { border-color: #a33a2e; }
+.sf-strip [data-status="running"] .sf-strip-empty {
+  position: absolute; inset: 0; background: linear-gradient(90deg, var(--bg-2), var(--paper), var(--bg-2)); background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+.sf-actions { position: absolute; z-index: 6; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; }
+.sf-actions .gen-fab, .sf-actions .gen-fab:hover { position: static; transform: none; white-space: nowrap; }
+.sf-pill {
+  display: flex; align-items: center; gap: 8px; padding: 11px 16px; font-size: 13px; white-space: nowrap; cursor: pointer; text-decoration: none;
+  border: 0.5px solid rgba(0, 0, 0, 0.12); border-radius: 999px; background: rgba(255, 255, 255, 0.92); color: var(--ink);
+  box-shadow: var(--shadow-pop);
+}
+.sf-gen-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 11px; color: rgba(255, 255, 255, 0.55); }
+.sf-gen-foot .sf-link { color: rgba(255, 255, 255, 0.85); }
+.sf-link { border: 0; background: none; padding: 4px 6px; font-size: 12px; color: var(--ink-3); text-decoration: underline; cursor: pointer; }
+.sf-center { position: absolute; z-index: 5; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; pointer-events: none; }
+.sf-center > * { pointer-events: auto; max-width: 420px; background-color: var(--paper); }
+.sf-cancelled { margin: 0; padding: 12px 16px; border-radius: 12px; font-size: 13px; color: var(--ink-2); }
+
+/* ---- stage: Warianty and Seria ---- */
+.sf-panel {
+  position: absolute; z-index: 2; inset: 60px 0 0; display: flex; flex-direction: column; gap: 14px; overflow: auto; padding: 8px 24px 24px;
+  background: var(--bg);
+}
+.sf-panel > * { flex: none; }
+.sf-panel p, .sf-panel .sf-note { margin: 0; }
+.sf-panel h3 { margin: 0 0 6px; font-size: 13px; font-weight: 400; color: var(--ink); }
+.sf-squares { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+.sf-squares-label { grid-column: 1 / -1; margin-top: 4px; font: 10.5px "Geist Mono", monospace; color: var(--ink-3); }
+.sf-square {
+  position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 10px; overflow: hidden; outline: 0.5px solid rgba(0, 0, 0, 0.15);
+  cursor: pointer;
+}
+.sf-square:disabled { cursor: not-allowed; }
+.sf-square:disabled:not(.on) { opacity: 0.45; }
+.sf-square.on, .sf-square:focus-visible { outline: 2.5px solid var(--ink); outline-offset: 1px; }
+.sf-square img, .sf-source img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sf-square-name {
+  position: absolute; left: 4px; right: 4px; bottom: 4px; text-align: left; font: 9px "Geist Mono", monospace; color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+.sf-square-name.dark { color: rgba(26, 27, 25, .8); text-shadow: none; }
+.sf-badge {
+  position: absolute; z-index: 1; top: 4px; left: 4px; padding: 1px 5px; border-radius: 999px; font: 10px "Geist Mono", monospace;
+  background: var(--ink); color: var(--paper);
+}
+.sf-fabric {
+  position: relative; padding: 7px 12px; border: 1px solid var(--line-2); border-radius: 999px; background: transparent; font-size: 12px;
+  color: var(--ink-2); cursor: pointer;
+}
+.sf-fabric.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.sf-count { margin-right: 6px; font: 10px "Geist Mono", monospace; opacity: 0.75; }
+.sf-submit { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.sf-add { border: 1px solid var(--ink); border-radius: 999px; background: transparent; padding: 7px 14px; font-size: 12px; cursor: pointer; }
+.sf-add:disabled { opacity: 0.45; cursor: not-allowed; }
+.sf-upload {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; margin-left: 6px; border: 1px solid var(--line-2); border-radius: 999px;
+  background: var(--paper); font-size: 12px; cursor: pointer; vertical-align: middle;
+}
+.sf-upload svg { width: 14px; height: 14px; }
+.sf-tabs { align-items: center; margin: 10px 0 8px; }
+.sf-mini {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 0; border-radius: 999px; background: rgba(0, 0, 0, 0.05);
+  font: 10px "Geist Mono", monospace; color: var(--ink); text-decoration: none; cursor: pointer;
+}
+.sf-mini.on { background: var(--ink); color: var(--paper); }
+.sf-sources, .sf-pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.sf-pictures { max-height: 188px; overflow-y: auto; padding: 3px; margin: -3px; }
+.sf-source {
+  position: relative; aspect-ratio: 1; overflow: hidden; display: grid; place-items: center; border-radius: 10px; background: var(--paper);
+  outline: 2px solid var(--ink); font-size: 10px; text-align: center;
+}
+.sf-pair {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 6px 5px 10px; margin-bottom: 8px; border-radius: 999px; background: var(--ink);
+  color: var(--paper); font-size: 11.5px;
+}
+.sf-pair button {
+  display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.16);
+  color: inherit; cursor: pointer;
+}
+.sf-dot { flex: none; width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.18); }
+.sf-results { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.sf-bar { display: grid; gap: 8px; }
+.sf-bar-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; font-size: 12px; color: var(--ink-2); }
+.sf-bar-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.sf-progress { width: 100%; height: 4px; accent-color: var(--accent); }
+.paused-note .ghost-btn { margin-top: 10px; display: flex; }
+.sf-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.sf-tile { margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.sf-tile-picture { position: relative; aspect-ratio: 4 / 3; display: grid; place-items: center; background: var(--bg-2); color: var(--ink-4); }
+.sf-tile-picture img { width: 100%; height: 100%; object-fit: cover; }
+.sf-tile-picture .old { opacity: 0.4; }
+.sf-tile[data-status="running"] .sf-tile-picture {
+  background: linear-gradient(90deg, var(--bg-2), var(--paper), var(--bg-2)); background-size: 200% 100%; animation: shimmer 1.6s linear infinite;
+}
+.sf-tile-picture .ed-err { position: relative; z-index: 1; margin: 8px; }
+.sf-tile[data-status="failed"] .sf-tile-picture { aspect-ratio: auto; min-height: 128px; }
+.sf-tile figcaption { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 8px 10px; font-size: 11px; }
+.sf-caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sf-tile-actions { display: flex; justify-content: space-between; gap: 6px; padding: 0 10px 9px; }
+.sf-group { display: grid; gap: 8px; }
+.sf-group-head { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--ink-3); }
+.sf-group-head img { width: 44px; height: 34px; border-radius: 6px; object-fit: cover; }
+
+@media (max-width: 1100px) {
+  .section { scroll-margin-top: 150px; }
+  .shell .stage-pane:has(.sf-panel) { height: auto; }
+  .stage-canvas:has(.sf-panel) { overflow: visible; }
+  .sf-panel { position: static; padding-top: 70px; }
+}
+@media (max-width: 700px) {
+  .sf-three { grid-template-columns: 1fr; }
+  .stage-summary-top { top: 66px; left: 12px; right: 12px; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 9px 12px; }
+  .stage-summary-top .v { font-size: 13px; }
+  .stage-tabs { left: 12px; top: 14px; }
+  .sf-picture, .sf-picture.with-strip { inset: 166px 12px 128px; }
+  .sf-rail { flex-direction: row; left: 12px; right: 12px; bottom: 74px; max-height: none; overflow: auto hidden; }
+  .sf-strip { display: none; }
+  .sf-zip { display: none; }
+  .sf-actions .kbd, .form-foot .kbd { display: none; }
+  .sf-pill, .sf-actions .gen-fab { padding: 10px 13px; font-size: 12.5px; }
+  .fabric-caption { bottom: 78px; max-width: calc(100% - 24px); overflow: hidden; }
+  .form-foot .foot-actions { justify-content: stretch; }
+  .form-foot .foot-gen { flex: 1 0 100%; justify-content: center; order: -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-tile[data-status="running"] .sf-tile-picture, .sf-strip-empty { animation: none; }
+}
+
+}

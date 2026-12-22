@@ -20,7 +20,7 @@ class Action:
 
 ACTIONS: dict[str, Action] = {
     "studio.generate": Action("/api/generate", "Zdjęcie produktu", "studio"),
-    "studio.set": Action("/api/generate-set", "Zestaw kolorów", "studio"),
+    "studio.next-colour": Action("/api/generate", "Kolejny kolor", "studio"),  # and nano.engine.next_colour
     "studio.variant": Action("/api/regenerate-variant", "Wariant koloru", "studio"),
     "free.generate": Action("/api/generate-free", "Kadr od zera", "editorial"),
     "video.generate": Action("/api/generate-video", "Wideo"),

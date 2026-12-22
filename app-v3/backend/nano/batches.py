@@ -34,7 +34,10 @@ from nano.models import (
 
 # Kinds whose jobs wait in the batch queue (3 at once). Everything else is a
 # person waiting at the screen and goes through the separate, faster queue.
-BATCH_KINDS = frozenset({"meli-scene", "meli-batch"})
+BATCH_KINDS = frozenset(
+    {"meli-scene", "meli-batch"}
+    | {f"{page}-{mode}" for page in ("studio", "lab") for mode in ("frames", "colours", "series")}
+)
 
 
 class BatchError(ValueError):
