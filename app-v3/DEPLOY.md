@@ -36,8 +36,12 @@ nproc          # number of processors
 You need **6 GB of free memory** and **40 GB of free disk** (20 GB is enough to try it).
 Two processors work, four are better.
 
-Less memory? Set `BATCH_CONCURRENCY=1` and `SINGLE_CONCURRENCY=1` in step 5 and give the
-worker 2 GB. It works, only slower.
+Only 5 GB free? Set `BATCH_CONCURRENCY=1` and `SINGLE_CONCURRENCY=1` in step 5 and give the
+worker `3g` in step 7. It works, only slower. Do not go below 3 GB: a worker without memory is
+killed in the middle of a photo that you already paid for.
+
+(Measured with pretend 4K photos made from 24-megapixel originals: 2.5 GB with the normal
+settings, 2.1 GB with one at a time. Real 4K photos are bigger, so leave some room.)
 
 ## 2. Point the new address to the server
 
@@ -62,6 +66,8 @@ can take from a few minutes to some hours. You can go on with steps 3 to 5 meanw
 3. Name: `nano-db`. Do **not** switch on "Make it publicly available".
 4. **Resource Limits** → Maximum Memory Limit `512m` → **Save**.
 5. **Start**.
+   The normal settings of PostgreSQL are enough: the app opens about 20 connections, at
+   the most 60, and PostgreSQL allows 100.
 6. On the **General** page copy the **internal** URL. It looks like
    `postgres://postgres:long-password@abc123:5432/postgres`. You need it in step 5.
 
@@ -73,8 +79,8 @@ can take from a few minutes to some hours. You can go on with steps 3 to 5 meanw
 
 1. In the same project and on the **same server**: **New** → **Public Repository**.
 2. Repository URL: `https://github.com/nocodeguys/nano-sofa` → **Check repository**.
-3. **Branch**: the branch that has the folder `app-v3`. Do not use `main` before the new
-   app is there.
+3. **Branch**: the branch that has the folder `app-v3` (in December 2026:
+   `claude/focused-euler-fy3ycl`). Do not use `main` before the new app is there.
 
    > Do not merge into `main` just for this guide. Every push to `main` also builds the
    > **old** app again, and the old site updates itself a few minutes later.
@@ -300,7 +306,7 @@ A push to GitHub does **not** change your server by itself. You decide when.
 1. Look at the top bar: nothing „w toku” is best.
 2. `nano-web` → **Deploy** (or **Redeploy**).
 3. When it is green: `nano-worker` → **Deploy**. This can take up to 11 minutes, because the
-   old worker finishes its photos first. For a short time both run and need double memory.
+   old worker finishes its photos first. For a short time both run.
 4. **Konto i zespół** → „Wersja” must say **zgodna**.
 
 Keep automatic deployment **off** (**Advanced** → Auto Deploy). A photo app for a small team
@@ -353,8 +359,8 @@ See what the next night would remove: `python -m nano.cleanup --dry-run` in the 
 | No lock in the address bar | DNS does not point here yet (step 2), or the ports 80 and 443 are closed in the firewall. Correct it → **Redeploy**. |
 | Top bar: „serwer zdjęć nie działa” | `nano-worker` is stopped or not healthy. Read its log. |
 | Top bar: „serwer zdjęć ma inny folder” | The Source Path is not the same in both apps (step 6). |
-| The worker restarts again and again, and the log just ends | Too little memory. Set `BATCH_CONCURRENCY=1` or a higher limit. |
-| A batch is paused | The message says why: mostly a wrong key or no credit. Correct it, then press **Wznów**. |
+| The worker restarts again and again, and the log just ends | Too little memory. Give it a higher limit, or set `BATCH_CONCURRENCY=1` and `SINGLE_CONCURRENCY=1`. |
+| A batch is paused | The message says why: mostly a wrong key or no credit. Correct it, then resume the batch on its page. |
 | Top bar: „dysk zajęty w …%” | Delete old batches in **Historia**, or make the disk bigger. Old Docker images: Coolify → server → **Docker Cleanup**. |
 | Forgot a password | An administrator gives a new one: **Konto i zespół** → **Nowe hasło**. |
 | The only administrator forgot the password | `nano-web` → Terminal → see below. |

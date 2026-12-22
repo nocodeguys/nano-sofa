@@ -38,10 +38,15 @@ COPY --from=pages /srv/app-v3/frontend/dist/ app-v3/frontend/dist/
 RUN python -m compileall -q app app-v2/studio app-v3/backend && mkdir -p app/outputs && chown nano:nano app/outputs
 
 # Coolify tells the running container its commit (SOURCE_COMMIT); CI gives BUILD_SHA.
-ARG BUILD_SHA=""
+# MALLOC_…: give the memory of big pictures back to the system at once. Ten 4K photos,
+# five at a time, needed 4.2 GB without it and 2.5 GB with it, and 2.7 / 0.2 GB stayed
+# in use afterwards (measured with fake AI and 24-megapixel originals).
 ENV BUILD_SHA=${BUILD_SHA} \
     APP_USER=nano \
     DATA_DIR=/data \
+    MALLOC_ARENA_MAX=2 \
+    MALLOC_MMAP_THRESHOLD_=1000000 \
+    MALLOC_TRIM_THRESHOLD_=1000000 \
     PORT=8000 \
     PYTHONPATH=/srv/app-v3/backend \
     PYTHONUNBUFFERED=1 \

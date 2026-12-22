@@ -75,9 +75,9 @@ def add_user(body: NewUserIn, admin: AdminUser, db: Db) -> UserWithPassword:
     return UserWithPassword(user=UserOut.of(user), password=password)
 
 
-def _other(db: Db, admin: User, user_id: int) -> User:
-    """Somebody else's account. All administrators are locked together, so two of
-    them cannot switch each other off in the same moment."""
+def _locked(db: Db, user_id: int) -> User:
+    """The account, for a change. All administrators are locked together with it, so
+    two of them cannot switch each other off in the same moment."""
     db.execute(sa.select(User.id).where(User.role == "admin").order_by(User.id).with_for_update())
     user = db.scalar(sa.select(User).where(User.id == user_id).execution_options(populate_existing=True))
     if user is None:
@@ -92,7 +92,7 @@ def _active_admins(db: Db) -> int:
 
 @router.patch("/users/{user_id}")
 def change_user(user_id: int, body: UserPatch, admin: AdminUser, db: Db) -> UserOut:
-    user = _other(db, admin, user_id)
+    user = _locked(db, user_id)
     if body.active is False and user.id == admin.id:
         raise problem(400, "Nie możesz wyłączyć własnego konta.", "OWN_ACCOUNT")
     if body.name is not None:
@@ -114,7 +114,7 @@ def reset_password(user_id: int, admin: AdminUser, db: Db) -> UserWithPassword:
     """A new password for somebody who forgot theirs; ends their logins everywhere."""
     if user_id == admin.id:
         raise problem(400, "Własne hasło zmienisz w części „Moje konto”.", "OWN_ACCOUNT")
-    user = _other(db, admin, user_id)
+    user = _locked(db, user_id)
     password = new_password()
     user.password_hash = security.hash_password(password)
     security.close_all_sessions(db, user.id)
