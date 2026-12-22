@@ -2,6 +2,7 @@
 import { useBatch, useBatchActions } from "@/api/hooks";
 import type { Batch } from "@/api/types";
 import { currentStep, progress } from "@/lib/batch";
+import { useToast } from "@/ui/Toast";
 import { useStudio } from "../context";
 import { readNote } from "../names";
 import { priceTag } from "../pricing";
@@ -25,6 +26,8 @@ export function FrameSet({ count }: { count: number }) {
 function FrameNote({ batch }: { batch: Batch }) {
   const actions = useBatchActions(batch.id);
   const zip = useZip();
+  const toast = useToast();
+  const retry = () => actions.retry().catch((e: Error) => toast(e.message, "error"));
   const { done, open, total } = progress(batch);
   const failed = batch.items.filter((i) => currentStep(i)?.status === "failed");
   const names = failed.map((i) => readNote(i).frame).join(", ");
@@ -36,7 +39,7 @@ function FrameNote({ batch }: { batch: Batch }) {
           ? `Gotowe ${done}/${total}. Nie wyszło: ${names}.`
           : `Gotowe ${done}/${total} — kadry są w galerii.`}
       {open === 0 && failed.length > 0 && (
-        <button type="button" className="chip" onClick={() => actions.retry()}>
+        <button type="button" className="chip" onClick={retry}>
           Ponów nieudane
         </button>
       )}

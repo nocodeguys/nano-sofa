@@ -7,6 +7,7 @@
 :where(.sf-page) {
 
 /* ---- form ---- */
+.section { scroll-margin-top: 104px; } /* below the sticky strip */
 .sf-plain { border: 0; margin: 0; padding: 0; min-width: 0; }
 .sf-gap { margin-top: 12px; }
 .sf-note { font-size: 11px; line-height: 1.5; color: var(--ink-3); }
@@ -204,6 +205,7 @@ label.field-lbl { display: block; }
 .sf-group-head img { width: 44px; height: 34px; border-radius: 6px; object-fit: cover; }
 
 @media (max-width: 1100px) {
+  .section { scroll-margin-top: 150px; }
   .shell .stage-pane:has(.sf-panel) { height: auto; }
   .stage-canvas:has(.sf-panel) { overflow: visible; }
   .sf-panel { position: static; padding-top: 70px; }
@@ -216,6 +218,7 @@ label.field-lbl { display: block; }
   .sf-picture, .sf-picture.with-strip { inset: 166px 12px 128px; }
   .sf-rail { flex-direction: row; left: 12px; right: 12px; bottom: 74px; max-height: none; overflow: auto hidden; }
   .sf-strip { display: none; }
+  .sf-zip { display: none; }
   .sf-actions .kbd, .form-foot .kbd { display: none; }
   .sf-pill, .sf-actions .gen-fab { padding: 10px 13px; font-size: 12.5px; }
   .fabric-caption { bottom: 78px; max-width: calc(100% - 24px); overflow: hidden; }

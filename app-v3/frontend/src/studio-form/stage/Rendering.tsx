@@ -42,13 +42,16 @@ export function Rendering({ batch, step }: { batch: Batch; step: Step }) {
         <div className="meta">{facts.filter(Boolean).join(" · ")}</div>
         <div className="sf-gen-foot">
           <span>Możesz zamknąć kartę — render poczeka tutaj.</span>
-          <button
-            type="button"
-            className="sf-link"
-            onClick={() => actions.cancel().catch((e: Error) => toast(e.message, "error"))}
-          >
-            Anuluj
-          </button>
+          {/* a running render is already paid for: the server lets it finish */}
+          {!running && (
+            <button
+              type="button"
+              className="sf-link"
+              onClick={() => actions.cancel().catch((e: Error) => toast(e.message, "error"))}
+            >
+              Anuluj
+            </button>
+          )}
         </div>
       </div>
     </div>

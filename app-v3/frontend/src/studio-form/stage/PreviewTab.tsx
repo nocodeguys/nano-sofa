@@ -190,7 +190,7 @@ function Actions({ batch, item, picture }: { batch?: Batch; item?: Item; picture
       {finished.length > 1 && (
         <button
           type="button"
-          className="sf-pill"
+          className="sf-pill sf-zip"
           disabled={zip.busy}
           title="Wszystkie kadry tego zestawu w jednym pliku ZIP"
           onClick={() => zip.download(finished)}
