@@ -328,6 +328,10 @@ Photos made since then stay in the folder, but the history does not know them.
 Use both sites for a week or two. Compare photos, costs and speed. Every site keeps its own
 photos. Before you switch, run step 12 again: it brings only the new ones.
 
+**Presets** (saved settings on the page Zdjęcia) are kept in each person's browser, so nobody can
+copy them for you. Old site: **Presety** → **Eksport**. New app: **Presety** → **Import**, with the
+same file. After step 15 this happens by itself, because the address is the same again.
+
 ## 15. Switch the old address (optional, the only step that changes the old site's address)
 
 1. One day before: set the **TTL** of the old DNS record to 300 seconds.
