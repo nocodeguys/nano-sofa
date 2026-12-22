@@ -1,0 +1,27 @@
+# What the image of the new app may see. Docker reads this file instead of the
+# .dockerignore in the root when it builds app-v3/Dockerfile.
+# First nothing, then only what the Dockerfile copies.
+*
+!app/__init__.py
+!app/core
+!prompts
+!app-v2/requirements.txt
+!app-v2/catalog.json
+!app-v2/models.json
+!app-v2/studio
+!app-v2/material-references
+!app-v2/scene-references
+!app-v2/meli
+!app-v3/backend
+!app-v3/frontend
+
+app-v3/frontend/node_modules
+app-v3/frontend/dist
+app-v3/frontend/test-results
+app-v3/frontend/e2e
+**/__pycache__
+**/*.pyc
+**/*.tsbuildinfo
+**/.DS_Store
+**/.env
+**/.env.*

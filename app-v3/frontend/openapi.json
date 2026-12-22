@@ -5,6 +5,216 @@
   "version": "1"
  },
  "paths": {
+  "/api/account": {
+   "patch": {
+    "tags": [
+     "accounts"
+    ],
+    "summary": "Change Own Name",
+    "operationId": "change_own_name",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NameIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Client Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/users": {
+   "get": {
+    "tags": [
+     "accounts"
+    ],
+    "summary": "List Users",
+    "operationId": "list_users",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/UserOut"
+         },
+         "type": "array",
+         "title": "Response List Users Api Users Get"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Client Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "accounts"
+    ],
+    "summary": "Add User",
+    "operationId": "add_user",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewUserIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserWithPassword"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Client Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/users/{user_id}": {
+   "patch": {
+    "tags": [
+     "accounts"
+    ],
+    "summary": "Change User",
+    "operationId": "change_user",
+    "parameters": [
+     {
+      "name": "user_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "User Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UserPatch"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/users/{user_id}/password": {
+   "post": {
+    "tags": [
+     "accounts"
+    ],
+    "summary": "Reset Password",
+    "description": "A new password for somebody who forgot theirs; ends their logins everywhere.",
+    "operationId": "reset_password",
+    "parameters": [
+     {
+      "name": "user_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "User Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserWithPassword"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
   "/api/auth/login": {
    "post": {
     "tags": [
@@ -3099,6 +3309,65 @@
     ],
     "title": "Backdrop"
    },
+   "BackupStatus": {
+    "properties": {
+     "enabled": {
+      "type": "boolean",
+      "title": "Enabled"
+     },
+     "at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "At",
+      "description": "the last try"
+     },
+     "last_ok": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Ok"
+     },
+     "ok": {
+      "type": "boolean",
+      "title": "Ok",
+      "default": true
+     },
+     "error": {
+      "type": "string",
+      "title": "Error",
+      "default": ""
+     },
+     "copied": {
+      "type": "integer",
+      "title": "Copied",
+      "default": 0
+     },
+     "waiting": {
+      "type": "integer",
+      "title": "Waiting",
+      "default": 0
+     }
+    },
+    "type": "object",
+    "required": [
+     "enabled"
+    ],
+    "title": "BackupStatus",
+    "description": "The nightly copy of photos to a storage (``nano.backup``)."
+   },
    "BatchOut": {
     "properties": {
      "id": {
@@ -4609,6 +4878,20 @@
     ],
     "title": "ModelName"
    },
+   "NameIn": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 120,
+      "title": "Name"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "title": "NameIn"
+   },
    "NewMeliBatch": {
     "properties": {
      "upload_ids": {
@@ -4630,6 +4913,35 @@
      "upload_ids"
     ],
     "title": "NewMeliBatch"
+   },
+   "NewUserIn": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "maxLength": 200,
+      "title": "Email"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 120,
+      "title": "Name",
+      "default": ""
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "admin",
+       "user"
+      ],
+      "title": "Role",
+      "default": "user"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email"
+    ],
+    "title": "NewUserIn"
    },
    "NextColourIn": {
     "properties": {
@@ -4692,6 +5004,45 @@
      "from_first"
     ],
     "title": "NextColourIn"
+   },
+   "NightlyStatus": {
+    "properties": {
+     "at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "At"
+     },
+     "ok": {
+      "type": "boolean",
+      "title": "Ok",
+      "default": true
+     },
+     "error": {
+      "type": "string",
+      "title": "Error",
+      "default": ""
+     },
+     "files": {
+      "type": "integer",
+      "title": "Files",
+      "default": 0
+     },
+     "bytes": {
+      "type": "integer",
+      "title": "Bytes",
+      "default": 0
+     }
+    },
+    "type": "object",
+    "title": "NightlyStatus",
+    "description": "The nightly clean-up (``nano.cleanup``)."
    },
    "PasswordIn": {
     "properties": {
@@ -5944,6 +6295,22 @@
       "type": "string",
       "title": "Worker Build"
      },
+     "worker_seen_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Worker Seen At"
+     },
+     "folder_shared": {
+      "type": "boolean",
+      "title": "Folder Shared"
+     },
      "jobs_waiting": {
       "type": "integer",
       "title": "Jobs Waiting"
@@ -5956,9 +6323,18 @@
       "type": "number",
       "title": "Disk Percent"
      },
+     "disk_free": {
+      "type": "number",
+      "title": "Disk Free",
+      "description": "bytes"
+     },
      "disk_warning": {
       "type": "boolean",
       "title": "Disk Warning"
+     },
+     "disk_warn_percent": {
+      "type": "integer",
+      "title": "Disk Warn Percent"
      },
      "keys": {
       "additionalProperties": {
@@ -5968,16 +6344,10 @@
       "title": "Keys"
      },
      "backup": {
-      "anyOf": [
-       {
-        "additionalProperties": true,
-        "type": "object"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Backup"
+      "$ref": "#/components/schemas/BackupStatus"
+     },
+     "nightly": {
+      "$ref": "#/components/schemas/NightlyStatus"
      },
      "fake_ai": {
       "type": "boolean",
@@ -5989,12 +6359,17 @@
      "build",
      "worker_alive",
      "worker_build",
+     "worker_seen_at",
+     "folder_shared",
      "jobs_waiting",
      "jobs_running",
      "disk_percent",
+     "disk_free",
      "disk_warning",
+     "disk_warn_percent",
      "keys",
      "backup",
+     "nightly",
      "fake_ai"
     ],
     "title": "SystemStatus"
@@ -6220,6 +6595,68 @@
      "last_login_at"
     ],
     "title": "UserOut"
+   },
+   "UserPatch": {
+    "properties": {
+     "name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "role": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "admin",
+         "user"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
+     },
+     "active": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Active"
+     }
+    },
+    "type": "object",
+    "title": "UserPatch"
+   },
+   "UserWithPassword": {
+    "properties": {
+     "user": {
+      "$ref": "#/components/schemas/UserOut"
+     },
+     "password": {
+      "type": "string",
+      "title": "Password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "user",
+     "password"
+    ],
+    "title": "UserWithPassword",
+    "description": "The only time the password can be seen; the database keeps its hash."
    },
    "VersionOut": {
     "properties": {

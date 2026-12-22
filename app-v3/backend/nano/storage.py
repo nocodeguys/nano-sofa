@@ -120,6 +120,23 @@ def disk_usage() -> dict[str, float]:
     return {"total": usage.total, "free": usage.free, "percent": round(percent, 1)}
 
 
+def folder_id() -> str:
+    """A name written into the data folder once. The web app and the worker compare
+    it: two different names mean two different folders, and no photo would arrive."""
+    target = get_settings().data_dir / ".folder-id"
+    if not target.is_file():
+        temp = target.with_name(f".folder-id.{uuid.uuid4().hex[:8]}.tmp")
+        temp.write_text(uuid.uuid4().hex)
+        try:
+            os.link(temp, target)  # fails when the other process was faster
+        except FileExistsError:
+            pass
+        except OSError:  # a disk without hard links
+            os.replace(temp, target)
+        temp.unlink(missing_ok=True)
+    return target.read_text().strip()
+
+
 def make_folders() -> None:
     settings = get_settings()
     for folder in (

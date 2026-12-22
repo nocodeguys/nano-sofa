@@ -6,11 +6,13 @@ import os
 
 import uvicorn
 
+from nano.as_user import drop_root
 from nano.migrate import migrate
 from nano.settings import get_settings
 
 
 def main() -> None:
+    drop_root()
     migrate()
     uvicorn.run(
         "nano.api.app:create_app",
