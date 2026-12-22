@@ -1,0 +1,200 @@
+/* Finished renders as tiles, with filters above (Historia, Porównywarka). */
+.render-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 10px;
+}
+.render-filters .input,
+.render-filters .select {
+  width: auto;
+}
+.render-filters input[type="search"] {
+  flex: 1 1 200px;
+  min-width: 160px;
+}
+.render-filters .select {
+  flex: 0 1 170px;
+  min-width: 0;
+  padding-right: 28px;
+}
+.render-filters label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.render-filters input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.render-count {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 24px;
+  margin-bottom: 10px;
+  font:
+    11px "Geist Mono",
+    monospace;
+  color: var(--ink-3);
+}
+.render-empty {
+  padding: 48px;
+  border: 1px dashed var(--line-2);
+  border-radius: 14px;
+  text-align: center;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.render-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+.render-grid.stale {
+  opacity: 0.6;
+}
+.render-tile {
+  width: 100%;
+  padding: 0;
+  display: block;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 13px;
+  overflow: hidden;
+  cursor: pointer;
+  color: inherit;
+  transition: box-shadow var(--t-fast);
+}
+.render-tile:hover {
+  box-shadow: var(--shadow-2);
+}
+.render-tile.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.render-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--bg-2);
+}
+.render-thumb img,
+.render-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.render-failed {
+  font-size: 12px;
+  color: #8c3f1d;
+}
+.render-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: rgba(252, 251, 248, 0.9);
+  color: var(--ink-2);
+  font:
+    10px "Geist Mono",
+    monospace;
+}
+.render-badge.good {
+  background: var(--accent);
+  color: #fff;
+}
+.render-badge + .render-badge {
+  right: 36px;
+}
+.render-copy {
+  display: grid;
+  gap: 4px;
+  padding: 11px 12px 12px;
+}
+.render-copy > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.render-copy strong {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.render-copy span {
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+.render-copy small {
+  font:
+    10px "Geist Mono",
+    monospace;
+  color: var(--ink-3);
+}
+.render-more {
+  display: grid;
+  place-items: center;
+  margin-top: 22px;
+}
+
+/* label / value lists */
+.facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(110px, auto) 1fr;
+  gap: 6px 16px;
+  font-size: 12.5px;
+}
+.facts dt {
+  color: var(--ink-3);
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.prompt-record {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.prompt-record summary {
+  cursor: pointer;
+}
+.prompt-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 300px;
+  overflow: auto;
+  margin: 8px 0 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--bg-2);
+  font:
+    11px / 1.55 "Geist Mono",
+    monospace;
+}
+@media (max-width: 760px) {
+  .render-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .render-filters .select {
+    flex: 1 1 40%;
+  }
+}
