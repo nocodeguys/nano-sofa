@@ -1,0 +1,70 @@
+/* Retusz: small rows of the form */
+.retusz-form .field-lbl {
+  margin-top: 16px;
+}
+.retusz-form .sec-body > .field-lbl:first-child {
+  margin-top: 0;
+}
+.retusz-form .retusz-help {
+  margin: 10px 0 0;
+}
+.retusz-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  align-items: flex-start;
+}
+.retusz-warning {
+  color: #a4471b;
+}
+.retusz-check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 13px;
+}
+.retusz-search {
+  margin-top: 8px;
+}
+.retusz-colours {
+  margin-top: 8px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+.retusz-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
+.retusz-fabric {
+  position: relative;
+  margin: 0;
+}
+.retusz-fabric img {
+  width: 84px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  display: block;
+}
+.retusz-fabric button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  line-height: 1;
+  cursor: pointer;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(16, 17, 18, 0.7);
+  color: #f4f1ea;
+}

@@ -12,7 +12,7 @@ python=${PYTHON:-python3}
 sql() { "$python" -c 'import sys, psycopg; psycopg.connect(sys.argv[1], autocommit=True).execute(sys.argv[2])' "$server" "$1"; }
 sql "drop database if exists nano_browser_$PORT with (force)"
 sql "create database nano_browser_$PORT"
-[ -f frontend/dist/index.html ] || (cd frontend && npm run --silent build)
+(cd frontend && npx vite build --logLevel error)
 
 ./dev > "$folder/app.log" 2>&1 & app=$!
 finish() { kill "$app" 2>/dev/null || true; wait "$app" 2>/dev/null || true; sql "drop database if exists nano_browser_$PORT with (force)" || true; rm -rf "$folder"; }

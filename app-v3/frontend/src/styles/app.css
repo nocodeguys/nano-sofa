@@ -123,3 +123,37 @@ fieldset.seg { border: 0; margin: 0; padding: 0; min-width: 0; }
 .lightbox-frame img { max-width: 100%; max-height: calc(100vh - 130px); object-fit: contain; display: block; }
 .lightbox-frame .before { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; }
 .lightbox-frame input[type="range"] { position: absolute; left: 0; right: 0; bottom: 14px; width: 100%; accent-color: #ece8de; }
+
+/* one photo and its results (ui/ResultStage) */
+.result-stage { display: grid; place-items: center; padding: 36px 24px 28px; background: var(--bg-2); overflow-y: auto; }
+.result-column { width: 100%; display: grid; justify-items: center; }
+.result-column .ed-err { width: min(92%, 720px); }
+.result-stage .ed-frame { width: min(92%, 720px); }
+.result-stage .ed-frame.vertical { width: min(72%, 420px); }
+.result-stage .ed-placeholder { display: block; }
+.result-stage .ed-placeholder .ed-spinner { display: block; }
+.result-stage .ed-placeholder .faint { color: inherit; opacity: .6; }
+.result-stage .ed-frame:has(.ed-open), .result-stage .ed-open img { background: none; }
+label.field-lbl { display: block; }
+.ed-open { width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; display: block; }
+.result-stage .ed-frame.clear { background: repeating-conic-gradient(#e6e3dc 0% 25%, #f7f5f0 0% 50%) 50% / 20px 20px; }
+.ed-meta { justify-content: center; }
+.ed-hist { list-style: none; padding: 0; margin-bottom: 0; }
+.ed-hist button {
+  width: 74px; height: 52px; padding: 0; overflow: hidden; display: grid; place-items: center; cursor: pointer;
+  border: 1.5px solid transparent; border-radius: 7px; background: var(--paper); color: #8c3f1d; opacity: .8;
+}
+.ed-hist button:hover, .ed-hist button.on { opacity: 1; }
+.ed-hist button.on { border-color: var(--accent); }
+.ed-hist button img { width: 100%; height: 100%; border: 0; border-radius: 0; opacity: 1; }
+.paused-note .ghost-btn { margin-top: 10px; display: flex; }
+
+/* earlier batches of a page (ui/RecentBatches) */
+.recent { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.recent a { display: flex; align-items: center; gap: 12px; padding: 6px; border-radius: 10px; border: 1px solid transparent; color: var(--ink); text-decoration: none; }
+.recent a:hover, .recent a[aria-current] { background: var(--bg-2); border-color: var(--line); }
+.recent .thumb { width: 52px; height: 40px; flex: none; border-radius: 7px; overflow: hidden; background: var(--bg-2); }
+.recent .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.recent .copy { min-width: 0; display: grid; gap: 2px; }
+.recent .t { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent .s { font-size: 11.5px; color: var(--ink-3); }

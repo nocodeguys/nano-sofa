@@ -102,8 +102,8 @@ export default function Costs() {
             </>
           )}
           <p className="cost-note">
-            Kwoty to szacunek według cenników modeli (USD, bez podatku); rachunek wystawia dostawca.
-            Usunięcie zdjęć nie zmienia tego zestawienia.
+            Kwoty to szacunek według cenników modeli (USD, bez podatku); rachunek wystawia dostawca. Usunięcie
+            zdjęć nie zmienia tego zestawienia.
           </p>
         </div>
       )}

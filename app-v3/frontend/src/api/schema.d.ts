@@ -415,6 +415,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/meli-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create
+         * @description A batch with photos and nothing ordered yet.
+         */
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meli-batch/{batch_id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Photos */
+        post: operations["add_photos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meli-batch/{batch_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start
+         * @description Order the renders of all photos, or only of ``item_ids`` (a trial, or one photo again).
+         */
+        post: operations["start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -951,6 +1008,16 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** NewMeliBatch */
+        NewMeliBatch: {
+            /** Upload Ids */
+            upload_ids: string[];
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
         /** PasswordIn */
         PasswordIn: {
             /** Current */
@@ -964,6 +1031,11 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+        };
+        /** PhotosIn */
+        PhotosIn: {
+            /** Upload Ids */
+            upload_ids: string[];
         };
         /** PictureOut */
         PictureOut: {
@@ -1131,6 +1203,35 @@ export interface components {
             error: string;
             /** Error Code */
             error_code: string;
+        };
+        /** StartIn */
+        StartIn: {
+            /**
+             * Fields
+             * @description the /api/meli/recolor fields without the photo: model, colour, …
+             */
+            fields: {
+                [key: string]: string;
+            };
+            /**
+             * Samples
+             * @description uploads showing the wanted finish
+             */
+            samples?: string[];
+            /**
+             * Item Ids
+             * @description empty = all photos
+             */
+            item_ids?: string[] | null;
+            /** Title */
+            title?: string | null;
+            /**
+             * Settings
+             * @description what the page shows when opened again
+             */
+            settings?: {
+                [key: string]: unknown;
+            };
         };
         /**
          * StepOut
@@ -2142,6 +2243,109 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RenderDetails"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMeliBatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    add_photos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotosIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"];
                 };
             };
             /** @description Client Error */

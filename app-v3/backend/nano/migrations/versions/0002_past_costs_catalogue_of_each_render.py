@@ -27,7 +27,9 @@ def upgrade() -> None:
     )
     op.create_index(op.f("ix_past_costs_finished_at"), "past_costs", ["finished_at"], unique=False)
     op.add_column("steps", sa.Column("catalogue_version_id", sa.Integer(), nullable=True))
-    op.create_foreign_key("steps_catalogue_version_id_fkey", "steps", "catalogue_versions", ["catalogue_version_id"], ["id"])
+    op.create_foreign_key(
+        "steps_catalogue_version_id_fkey", "steps", "catalogue_versions", ["catalogue_version_id"], ["id"]
+    )
     # ### end Alembic commands ###
 
 

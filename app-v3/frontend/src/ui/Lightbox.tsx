@@ -1,8 +1,11 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { downloadUrl } from "@/lib/batch";
 
 export interface Picture {
   url: string;
+  /** shown instead of `url` when that file is too big to look at (8K); the download is always `url` */
+  preview?: string;
   /** shown on the other side of the slider: usually the original photo */
   before?: string | null;
   name: string;
@@ -15,6 +18,8 @@ export function Lightbox(props: {
   index: number;
   onIndex: (i: number) => void;
   onClose: () => void;
+  /** more buttons for the open picture, e.g. accept / reject */
+  children?: ReactNode;
 }) {
   const { pictures, index, onIndex, onClose } = props;
   const [split, setSplit] = useState<number | null>(null);
@@ -31,7 +36,8 @@ export function Lightbox(props: {
   }, [index, pictures.length, onIndex, onClose]);
   if (!picture) return null;
   const comparing = split !== null && !!picture.before;
-  return (
+  // In <body>: the left pane has its own stacking order, below the bar at the top.
+  return createPortal(
     <div className="lightbox" role="dialog" aria-modal="true" aria-label={picture.name}>
       <header>
         <span>
@@ -39,6 +45,7 @@ export function Lightbox(props: {
           {picture.note && <span className="faint"> · {picture.note}</span>}
         </span>
         <span className="lightbox-actions">
+          {props.children}
           {picture.before && (
             <button
               type="button"
@@ -58,7 +65,7 @@ export function Lightbox(props: {
       </header>
       <div className="lightbox-stage" onClick={(e) => e.target === e.currentTarget && onClose()}>
         <div className="lightbox-frame">
-          <img src={picture.url} alt={picture.name} />
+          <img src={picture.preview ?? picture.url} alt={picture.name} />
           {comparing && (
             <>
               <img
@@ -102,6 +109,7 @@ export function Lightbox(props: {
           </button>
         </footer>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }

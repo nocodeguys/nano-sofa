@@ -1373,6 +1373,153 @@
     }
    }
   },
+  "/api/meli-batch": {
+   "post": {
+    "tags": [
+     "meli-batch"
+    ],
+    "summary": "Create",
+    "description": "A batch with photos and nothing ordered yet.",
+    "operationId": "create",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewMeliBatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Client Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/meli-batch/{batch_id}/photos": {
+   "post": {
+    "tags": [
+     "meli-batch"
+    ],
+    "summary": "Add Photos",
+    "operationId": "add_photos",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PhotosIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/meli-batch/{batch_id}/start": {
+   "post": {
+    "tags": [
+     "meli-batch"
+    ],
+    "summary": "Start",
+    "description": "Order the renders of all photos, or only of ``item_ids`` (a trial, or one photo again).",
+    "operationId": "start",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StartIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
   "/healthz": {
    "get": {
     "tags": [
@@ -2625,6 +2772,28 @@
     ],
     "title": "ModelName"
    },
+   "NewMeliBatch": {
+    "properties": {
+     "upload_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Upload Ids"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "upload_ids"
+    ],
+    "title": "NewMeliBatch"
+   },
    "PasswordIn": {
     "properties": {
      "current": {
@@ -2660,6 +2829,23 @@
      "name"
     ],
     "title": "PersonOut"
+   },
+   "PhotosIn": {
+    "properties": {
+     "upload_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Upload Ids"
+     }
+    },
+    "type": "object",
+    "required": [
+     "upload_ids"
+    ],
+    "title": "PhotosIn"
    },
    "PictureOut": {
     "properties": {
@@ -3046,6 +3232,64 @@
     ],
     "title": "RenderOut",
     "description": "One finished render (a step of a batch)."
+   },
+   "StartIn": {
+    "properties": {
+     "fields": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Fields",
+      "description": "the /api/meli/recolor fields without the photo: model, colour, …"
+     },
+     "samples": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 4,
+      "title": "Samples",
+      "description": "uploads showing the wanted finish"
+     },
+     "item_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Ids",
+      "description": "empty = all photos"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "settings": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Settings",
+      "description": "what the page shows when opened again"
+     }
+    },
+    "type": "object",
+    "required": [
+     "fields"
+    ],
+    "title": "StartIn"
    },
    "StepOut": {
     "properties": {

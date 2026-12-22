@@ -23,7 +23,8 @@ with psycopg.connect(server, autocommit=True) as c:
         c.execute(f'create database "{name}"')
 PY
 fi
-[ -f frontend/dist/index.html ] || (cd frontend && npm ci && npm run build)
+[ -d frontend/node_modules ] || (cd frontend && npm ci)
+(cd frontend && npx vite build --logLevel error)
 
 cd backend
 "$python" -m nano.migrate
