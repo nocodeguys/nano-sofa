@@ -58,7 +58,7 @@ export function Section(props: {
 export function Choice<T extends string | number>(props: {
   label?: string;
   value: T;
-  options: { value: T; label: ReactNode; title?: string }[];
+  options: { value: T; label: ReactNode; title?: string; disabled?: boolean }[];
   onChange: (value: T) => void;
   disabled?: boolean;
 }) {
@@ -71,6 +71,7 @@ export function Choice<T extends string | number>(props: {
             key={String(o.value)}
             type="button"
             title={o.title}
+            disabled={o.disabled}
             aria-pressed={o.value === props.value}
             className={o.value === props.value ? "on" : ""}
             onClick={() => props.onChange(o.value)}
