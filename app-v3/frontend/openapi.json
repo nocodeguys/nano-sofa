@@ -1015,6 +1015,460 @@
     }
    }
   },
+  "/api/meli-scene": {
+   "post": {
+    "tags": [
+     "meli-scene"
+    ],
+    "summary": "Create Scene",
+    "operationId": "create_scene",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SceneIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Client Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/meli-scene/{batch_id}/photos": {
+   "post": {
+    "tags": [
+     "meli-scene"
+    ],
+    "summary": "Add Scene Photo",
+    "description": "A photo that is already in the batch is not added twice.",
+    "operationId": "add_scene_photo",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PhotoIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/meli-scene/{batch_id}/plan": {
+   "get": {
+    "tags": [
+     "meli-scene"
+    ],
+    "summary": "Scene Plan",
+    "description": "What each step would take now. The page shows it before anything is paid for.",
+    "operationId": "scene_plan",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScenePlan"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/meli-scene/{batch_id}/run": {
+   "post": {
+    "tags": [
+     "meli-scene"
+    ],
+    "summary": "Run Stage",
+    "operationId": "run_stage",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RunIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/meli-scene/{batch_id}/pattern": {
+   "post": {
+    "tags": [
+     "meli-scene"
+    ],
+    "summary": "Read Pattern",
+    "description": "Place the beds like on the batch's pattern photo.",
+    "operationId": "read_pattern",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/meli-scene/{batch_id}/stop": {
+   "post": {
+    "tags": [
+     "meli-scene"
+    ],
+    "summary": "Stop Scene",
+    "description": "Drop what waits; the batch stays open and earlier results come back.",
+    "operationId": "stop_scene",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/meli-scene/{batch_id}/items/{item_id}/mask": {
+   "post": {
+    "tags": [
+     "meli-scene"
+    ],
+    "summary": "Own Mask",
+    "description": "Use this uploaded picture as the photo's mask (the bed white, the rest black).",
+    "operationId": "own_mask",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     },
+     {
+      "name": "item_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Item Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PhotoIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/meli-scene/{batch_id}/items/{item_id}/restore": {
+   "post": {
+    "tags": [
+     "meli-scene"
+    ],
+    "summary": "Restore Item",
+    "description": "After a redo that failed: show the previous result again.",
+    "operationId": "restore_item",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     },
+     {
+      "name": "item_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Item Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
+  "/api/meli-scene/{batch_id}/zip": {
+   "get": {
+    "tags": [
+     "meli-scene"
+    ],
+    "summary": "Scene Zip",
+    "description": "``final`` = the filled bed, or the background where nothing was filled.",
+    "operationId": "scene_zip",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     },
+     {
+      "name": "which",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "accepted",
+        "all"
+       ],
+       "type": "string",
+       "default": "accepted",
+       "title": "Which"
+      }
+     },
+     {
+      "name": "stage",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "final",
+        "background",
+        "fill"
+       ],
+       "type": "string",
+       "default": "final",
+       "title": "Stage"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      },
+      "description": "Client Error"
+     }
+    }
+   }
+  },
   "/healthz": {
    "get": {
     "tags": [
@@ -1674,6 +2128,40 @@
     "title": "BatchUnchanged",
     "description": "The answer to ``GET /api/batches/{id}?since=N`` when nothing is newer than N."
    },
+   "Bed": {
+    "properties": {
+     "x0": {
+      "type": "number",
+      "title": "X0"
+     },
+     "y0": {
+      "type": "number",
+      "title": "Y0"
+     },
+     "x1": {
+      "type": "number",
+      "title": "X1"
+     },
+     "y1": {
+      "type": "number",
+      "title": "Y1"
+     },
+     "aspect": {
+      "type": "number",
+      "title": "Aspect"
+     }
+    },
+    "type": "object",
+    "required": [
+     "x0",
+     "y0",
+     "x1",
+     "y1",
+     "aspect"
+    ],
+    "title": "Bed",
+    "description": "The bed's box on its packshot (shares of the frame) and its real proportions."
+   },
    "Body_upload_photo_api_uploads_post": {
     "properties": {
      "file": {
@@ -2027,6 +2515,440 @@
      "new"
     ],
     "title": "PasswordIn"
+   },
+   "Photo": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name",
+      "default": ""
+     },
+     "width": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Width",
+      "default": 1
+     },
+     "height": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Height",
+      "default": 1
+     },
+     "bytes": {
+      "type": "integer",
+      "title": "Bytes",
+      "default": 0
+     },
+     "url": {
+      "type": "string",
+      "title": "Url",
+      "default": ""
+     },
+     "thumb_url": {
+      "type": "string",
+      "title": "Thumb Url",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "id"
+    ],
+    "title": "Photo",
+    "description": "An uploaded photo as the page got it from ``POST /api/uploads``."
+   },
+   "PhotoIn": {
+    "properties": {
+     "upload_id": {
+      "type": "string",
+      "title": "Upload Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "upload_id"
+    ],
+    "title": "PhotoIn"
+   },
+   "Place": {
+    "properties": {
+     "width": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.1,
+      "title": "Width"
+     },
+     "centre": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Centre"
+     },
+     "feet": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.3,
+      "title": "Feet"
+     }
+    },
+    "type": "object",
+    "required": [
+     "width",
+     "centre",
+     "feet"
+    ],
+    "title": "Place"
+   },
+   "RunIn": {
+    "properties": {
+     "stage": {
+      "type": "string",
+      "enum": [
+       "mask",
+       "background",
+       "fill"
+      ],
+      "title": "Stage"
+     },
+     "item_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Ids",
+      "description": "exactly these photos, also when they are done"
+     },
+     "only_missing": {
+      "type": "boolean",
+      "title": "Only Missing",
+      "description": "false = all photos again",
+      "default": true
+     },
+     "limit": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Limit"
+     }
+    },
+    "type": "object",
+    "required": [
+     "stage"
+    ],
+    "title": "RunIn"
+   },
+   "SceneIn": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "title": "Title",
+      "default": ""
+     },
+     "settings": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Settings"
+     },
+     "client_token": {
+      "type": "string",
+      "maxLength": 64,
+      "title": "Client Token",
+      "description": "random per folder; a repeat finds the same batch"
+     },
+     "photo": {
+      "$ref": "#/components/schemas/PhotoIn"
+     }
+    },
+    "type": "object",
+    "required": [
+     "client_token",
+     "photo"
+    ],
+    "title": "SceneIn",
+    "description": "The first photo opens the batch; the rest follow one by one."
+   },
+   "ScenePlan": {
+    "properties": {
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "settings": {
+      "$ref": "#/components/schemas/SceneSettings"
+     },
+     "mask": {
+      "$ref": "#/components/schemas/StagePlanOut"
+     },
+     "background": {
+      "$ref": "#/components/schemas/StagePlanOut"
+     },
+     "fill": {
+      "$ref": "#/components/schemas/StagePlanOut"
+     },
+     "place": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Place"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "where the beds of this batch stand now"
+     },
+     "beds": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/Bed"
+      },
+      "type": "object",
+      "title": "Beds",
+      "description": "photo id → its bed, for the sliders"
+     },
+     "pattern_status": {
+      "type": "string",
+      "enum": [
+       "",
+       "working",
+       "done",
+       "failed"
+      ],
+      "title": "Pattern Status"
+     },
+     "pattern_error": {
+      "type": "string",
+      "title": "Pattern Error"
+     }
+    },
+    "type": "object",
+    "required": [
+     "version",
+     "settings",
+     "mask",
+     "background",
+     "fill",
+     "place",
+     "beds",
+     "pattern_status",
+     "pattern_error"
+    ],
+    "title": "ScenePlan"
+   },
+   "SceneSettings": {
+    "properties": {
+     "size": {
+      "type": "string",
+      "enum": [
+       "1K",
+       "2K"
+      ],
+      "title": "Size",
+      "default": "2K"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model",
+      "default": ""
+     },
+     "background": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Photo"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "place": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Place"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "place_from": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "pattern"
+      ],
+      "title": "Place From",
+      "default": "auto"
+     },
+     "pattern": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Photo"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "fill_mode": {
+      "type": "string",
+      "enum": [
+       "set",
+       "each"
+      ],
+      "title": "Fill Mode",
+      "default": "set"
+     },
+     "fill_items": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "mattress",
+        "bedding",
+        "plush"
+       ]
+      },
+      "type": "array",
+      "title": "Fill Items",
+      "default": [
+       "mattress"
+      ]
+     },
+     "fill_set": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Photo"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "fill_products": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/Photo"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "propertyNames": {
+       "enum": [
+        "mattress",
+        "bedding",
+        "plush"
+       ]
+      },
+      "type": "object",
+      "title": "Fill Products",
+      "default": {}
+     },
+     "fill_layouts": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/Photo"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "propertyNames": {
+       "enum": [
+        "mattress",
+        "bedding",
+        "plush"
+       ]
+      },
+      "type": "object",
+      "title": "Fill Layouts",
+      "default": {}
+     },
+     "fill_note": {
+      "type": "string",
+      "maxLength": 400,
+      "title": "Fill Note",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "title": "SceneSettings"
+   },
+   "StagePlanOut": {
+    "properties": {
+     "todo": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Todo"
+     },
+     "outdated": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Outdated",
+      "description": "done, but with other settings than the batch has now"
+     },
+     "ready": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Ready"
+     },
+     "left_out": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "propertyNames": {
+       "enum": [
+        "waiting",
+        "no_mask",
+        "no_background",
+        "expired",
+        "own_mask"
+       ]
+      },
+      "type": "object",
+      "title": "Left Out"
+     }
+    },
+    "type": "object",
+    "required": [
+     "todo",
+     "outdated",
+     "ready",
+     "left_out"
+    ],
+    "title": "StagePlanOut",
+    "description": "Photo ids: ``todo`` = what \"do the rest\" takes, ``ready`` = what \"all again\" takes."
    },
    "StepOut": {
     "properties": {
